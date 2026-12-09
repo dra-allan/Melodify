@@ -1,229 +1,186 @@
-# Melodify — Project Status & Roadmap Report
+# Melodify — Project Status & Roadmap
 
 **Date:** 2026-12-09
-**Branch:** `melodify/foundation` (HEAD: `23c260c`)
-**Repository:** `/Users/draallan/Desktop/Melodify`
+**Repo:** github.com/dra-allan/Melodify, branch `main` (HEAD `5a2369e`)
+**Local path:** `/Users/draallan/Desktop/Melodify` (previous clone kept at `Melodify-old`)
+**Version:** 2.3.0 (Info.plist confirmed)
 
 ---
 
-## 1. Product Vision (Locked)
+## 1. Product Vision (locked)
 
-**Melodify by AUDYO MACHINE** is a **live-first, real-time voice-to-MIDI performance plugin** — Dubler-style, not NeuralNote's slow offline transcription.
+**Melodify by AUDYO MACHINE** is a live-first, real-time voice-to-MIDI performance plugin, in the spirit of Dubler: sing or hum, get MIDI.
 
-- **Inspiration:** Dodo MIDI (lightweight real-time pitch→MIDI) + Vochlea Dubler 2 (deep: triggers, chords, vowels, calibration, MIDI capture)
-- **Differentiator:** **Vocal Gesture Intelligence** — humming→melody, loudness→velocity, vibrato→modulation, vowels→filter control, beatboxing→drums. One voice, several independent MIDI control streams.
-- **Platform:** macOS Standalone + AU + VST3, one shared C++ engine (MelodifyCore), JUCE 9.0.6, C++23, CMake
-- **UI:** Stitch-designed (dark charcoal / lavender hardware aesthetic), rebuilt natively in JUCE
-
-### Strategic Pivot
-NeuralNote's AI transcription (Studio) was found **too slow** in real testing. Melodify is now **Dubler-style live performance first**. Studio/transcription is "maybe later," not the foundation.
+- **Differentiator:** Vocal Gesture Intelligence: humming→melody, loudness→velocity, vibrato→modulation, vowels→filter, beatboxing→drums.
+- **Platform:** macOS Standalone + AU + VST3 from one shared C++ engine (MelodifyCore). JUCE, C++23, CMake.
+- **UI:** Stitch-designed dark charcoal / lavender hardware look, rebuilt natively in JUCE.
+- **Pivot:** offline AI transcription (NeuralNote-style) was too slow. Live performance is the product. Studio mode is "maybe later".
 
 ---
 
-## 2. Milestone Plan vs. Actual Status
+## 2. Milestones
 
-| # | Milestone | Plan | Status |
-|---|-----------|------|--------|
-| 1 | **Baseline** — clone NeuralNote, build unmodified | Environment + reproducible build | ✅ **DONE** |
-| 2 | **MelodifyCore** — shared event architecture | Event types, pitch detector, note state machine, tests | ✅ **DONE** |
-| 3 | **MelodifyLive** — real-time voice-to-MIDI v0.1 | YIN + note tracking + MIDI gen + latency tests | ✅ **DONE** (core) |
-| 4 | **Integration** — plugin + UI wiring | Processor, editor, MIDI output, takes | 🟡 **~85% DONE** |
+| # | Milestone | Status |
+|---|-----------|--------|
+| 1 | Baseline build | ✅ Done |
+| 2 | MelodifyCore: event types, pitch detector, note state machine, tests | ✅ Done |
+| 3 | MelodifyLive: YIN + note tracking + MIDI + latency tooling | ✅ Done |
+| 4 | Integration: plugin, Play screen, MIDI out, takes | ✅ Functionally done. Developer-tested in Ableton and working. Broader host matrix and release packaging still open |
 
 ---
 
-## 3. Commit Audit (all work, newest first)
+## 3. Recent history
 
-| Commit | What It Delivers |
+Hashes before `004b848` come from the old local repo (branch `melodify/foundation`). Run `git log --oneline` on `main` to confirm they carried over.
+
+| Commit | What it delivers |
 |--------|------------------|
-| `23c260c` | **Recorded MIDI takes with drag-to-DAW export** — capture notes during performance, export as .mid, drag chip in editor |
-| `5742da0` | **Input gain + direct confidence gating** — confidence = YIN depth × RMS; version bumped to 2.3.0 |
-| `4a46716` | **Held-note transpose note-off fix** — transposed note-off matches the transposed note-on |
-| `3fee1c9` | **Gate slider on confidence meter + transpose control UI** |
-| `0ffeadd` | **Gate knob** (confidence threshold) + `latency_probe` tool |
-| `b1ced80` | **Sensitivity knob** wired to YIN CMNDF threshold (0.10–0.20) |
-| `1d4e966` | **Native Play screen shell** — Stitch design system in JUCE, sensitivity plumbed |
-| `29e25eb` | **Streaming detection across block sizes 64–1024** — ring buffer, any host block size |
-| `5dbb7da` | **Allocation-free parameter re-prepare in processBlock** |
-| `e21388b` | tests: removed duplicate declarations in A2 regression test |
-| `7e508af` | **Standalone: flush note-offs on stop/device change/quit** — no hanging notes |
-| `a56e29d` | **Standalone: MIDI to virtual output, off the audio thread** |
-| `84cab0b` | **Melodify plugin builds: Standalone, AU, VST3** |
-| `eb54832` | **A2 regression test** — no false A2 after E4 ends (the 18.1s glitch) |
-| `14f0e0a` | chore: submodule references |
-| `64d9083` | **YIN fix: energy-weighted confidence** (CMNDF depth × RMS) |
-| `943dc3b` | **melodify_cli** — WAV in → MIDI notes out |
-| `1ef37eb` | **Held half steps + vibrato tests** |
-| `fc90b25` | **NoteStateMachine fixes** + core source tracking |
-| `2ebcd01` | **Real YIN pitch detection** — replaced autocorrelation hack |
-| `ddfa328` | (upstream NeuralNote HEAD) |
-
-**Uncommitted work-in-progress:** Take recording tests, `Source/Core/Takes/`, Stitch UI reference files in `UI/`, `Documentation/`, archive dir.
+| `5a2369e` | Descriptive MIDI take filenames; vendored TinySoundFont, minimp3, muscriptor; Tools and Installers CMake files |
+| `004b848` | Repo cleanup: AUDYO MACHINE license, NeuralNote references removed, macOS installer project set to 2.3.0, Linux/Windows installers deleted |
+| `23c260c` | Recorded MIDI takes with drag-to-DAW export |
+| `5742da0` | Input gain + confidence = YIN depth × RMS |
+| `4a46716` | Transposed note-off matches the transposed note-on |
+| `3fee1c9` / `0ffeadd` / `b1ced80` | Gate, transpose, sensitivity controls; `latency_probe` tool |
+| `1d4e966` | Native Play screen shell from the Stitch design |
+| `29e25eb` / `5dbb7da` | Streaming at block sizes 64–1024; allocation-free re-prepare |
+| `a56e29d` / `7e508af` | Standalone virtual MIDI port; note-off flush on stop/quit |
+| `eb54832` / `64d9083` | A2 ghost-note regression test and fix |
+| `943dc3b` / `1ef37eb` / `2ebcd01` | CLI runner, held half steps, real YIN |
 
 ---
 
-## 4. Feature Status vs. Full Roadmap
+## 4. Feature status
 
-### 4.1 Pitch Intelligence Engine — ✅ COMPLETE
-| Feature | Status | Where |
-|---------|--------|-------|
-| Real YIN (difference fn + CMNDF + parabolic interp) | ✅ | `Source/Core/Pitch/YinDetector.cpp` |
-| Confidence = periodicity × signal energy | ✅ | Same (the A2 fix) |
-| Voiced/unvoiced classification | ✅ | Same |
-| Cents deviation from nearest semitone | ✅ | Same |
-| Streaming at any block size (64–1024) | ✅ | `Source/Core/Streaming/StreamingPitchPipeline.h` |
-| No false triggers in noise floor | ✅ | A2 regression test `eb54832` |
+### 4.1 Pitch engine ✅
+Real YIN (difference function, CMNDF, parabolic interpolation), confidence from periodicity × energy, voiced/unvoiced, cents deviation, streaming at any block size, no ghost notes on the noise floor (A2 regression test).
 
-### 4.2 Note Event Engine — ✅ COMPLETE
-| Feature | Status | Where |
-|---------|--------|-------|
-| Note-on/off state machine (SILENT→ATTACK→ACTIVE→RELEASE) | ✅ | `Source/Core/Notes/NoteStateMachine.cpp` |
-| Hysteresis (no vibrato retrigger) | ✅ | Same |
-| Legato transitions (off+on pair) | ✅ | Same |
-| Held half-steps | ✅ | Test `1ef37eb` |
-| Velocity from RMS × sensitivity | ✅ | Same |
+### 4.2 Note engine ✅
+Note state machine, hysteresis, legato, held half steps, velocity from loudness, transpose-safe note-off.
 
-### 4.3 MIDI Output — ✅ COMPLETE
-| Feature | Status | Where |
-|---------|--------|-------|
-| `producesMidi()` + MidiBuffer at correct sample offsets | ✅ | `MelodifyAudioProcessor.cpp` |
-| Standalone virtual MIDI port (off audio thread) | ✅ | `a56e29d` |
-| Note-off flush on stop/device change/quit | ✅ | `7e508af` |
-| AU/VST3 build | ✅ | `84cab0b` |
+### 4.3 MIDI output ✅
+Host MIDI buffer with sample offsets; Standalone virtual port "Melodify MIDI Out"; note-off flush on stop, device change and quit.
 
-### 4.4 UI (Play Screen) — 🟡 ~85%
-| Feature | Status | Notes |
-|---------|--------|-------|
-| Native Play screen shell from Stitch design | ✅ | `1d4e966` |
-| Live note name display | ✅ | Editor |
-| Confidence meter + gate marker | ✅ | `3fee1c9` |
-| Sensitivity knob | ✅ | `b1ced80` |
-| Transpose control | ✅ | `3fee1c9` |
-| Input gain knob | ✅ | `5742da0` |
-| MIDI activity LED | ✅ | Editor |
-| **Take record/stop + drag chip** | ✅ | `23c260c` (tests in progress) |
-| **Calibration wizard** (3-step: gain, range, noise floor) | ❌ | Stitch HTML exists in `UI/melodify_calibration_wizard/` — not wired |
-| Pitch wheel / scale wheel visualization | ❌ | In Stitch design, not implemented |
+### 4.4 Play screen ✅ (core controls)
+Live note, Hz, cents, confidence meter with gate, sensitivity knob, input gain, transpose, MIDI activity LED, take record/stop with drag chip.
+**Not built:** calibration wizard, pitch/scale wheel, preset and skin selectors.
 
-### 4.5 Harmony & Music Theory — ❌ NOT STARTED
-| Feature | Status |
-|---------|--------|
-| Scale lock (major/minor/pentatonic/blues) | ❌ Parameter reserved, engine not built |
-| Key detection | ❌ |
-| Chord expansion (single note → triads/7ths) | ❌ |
-| Scale Tuning Manager screen | ❌ Stitch HTML exists, not wired |
+### 4.5 MIDI takes ✅
+PPQ timing from the host playhead, tempo capture, Standard MIDI File export, drag to DAW. Files are named `Melodify-Take-<timestamp>-<firstNote>.mid`. See known issues for a naming bug to check.
 
-### 4.5 Vocal Expression Engine — ❌ CORE ONLY
-| Feature | Status |
-|--------|--------|
-| ExpressionFrame struct (amplitude, vibrato, brightness, breath, formants) | ✅ Defined in Core |
-| Vibrato detection → CC1 | 🟡 Core detects vibrato rate/extent; no CC output |
-| Amplitude → CC11 | ❌ |
-| Vowel → user-mapped CC | ❌ |
-| MIDI Mapping Matrix screen | ❌ Stitch HTML exists, not wired |
+### 4.6 Harmony and scale ❌
+Scale lock, key detection, chord expansion, Scale & Key screen. Stitch HTML exists, none wired.
 
-### 4.6 Percussion / Triggers — ❌ NOT STARTED
-| Feature | Status |
-|---------|--------|
-| Transient detection | ❌ |
-| 8 trainable triggers (kick/snare/hat) | ❌ |
-| Triggers & Sound Library screen | ❌ Stitch HTML exists, not wired |
+### 4.7 Expression engine ❌ (core only)
+`ExpressionFrame` is defined and vibrato is measured, but there is no CC output (vibrato→CC1, amplitude→CC11, vowel→mapped CC) and no MIDI Mapping Matrix screen.
 
-### 4.7 MIDI Capture / Takes — 🟡 CORE DONE, TESTS WIP
-| Feature | Status |
-|--------|--------|
-| Note capture with PPQ timing from host playhead | ✅ Core (`Source/Core/Takes/`) |
-| BPM/time-signature capture | ✅ Core |
-| Standard MIDI File export | ✅ Core |
-| Drag-to-DAW chip in editor | ✅ `23c260c` |
-| Plugin-level take tests | 🟡 `TakeRecordingTests.cpp` modified, uncommitted |
+### 4.8 Percussion and triggers ❌
+Transient detection, 8 trainable triggers, Triggers screen.
 
-### 4.6 Gesture Intelligence — ❌ NOT STARTED
-Sustained-vowel, growl, slides, repeated-syllable classification — Phase 5 of the original vision. Not started.
+### 4.9 Instrument input (non-vocal audio) ❌
+Convert guitar, piano or other instrument loops to MIDI, not just voice. The current engine is monophonic: it can follow a single-note line (lead guitar, bass, flute, a one-finger piano line) but not chords or layered parts. Not started. Planned after scale lock (see Phase D).
+
+### 4.10 Gesture intelligence ❌
+Sustained vowel, growl, slides, repeated syllables.
 
 ---
 
-## 5. Known Blockers
+## 5. Tests
 
-| # | Blocker | Impact | Fix Options |
-|---|---------|--------|-------------|
-| 1 | **Uncommitted changes** — take tests, Core/Takes, CMakeLists tweaks | Take-recording milestone incomplete | Review + commit |
-| 2 | **`Source/Compat/expected` polyfill** — deduction-guide errors under AppleClang 14 | Blocks muscriptor.cpp compile in full-tree builds (MelodifyCore itself is unaffected) | Trim polyfill to only what muscriptor uses, or exclude muscriptor from plugin-only builds |
-| 3 | **`vibrato.wav` never provided** — only `scale.wav` was tested | Vibrato real-audio validation incomplete | Record one |
-| 4 | **MCP servers down** (ableton-mcp, rea) | Can't drive Ableton/REA for automated host testing | Restart servers |
-
----
-
-## 6. Test Status
-
-| Suite | Result |
-|-------|--------|
-| `MelodifyCoreTests` (unit + integration) | ✅ **20/20 passing, 122 assertions** — includes A2 regression, vibrato, half-steps, block sizes 64–1024 |
-| Take recording tests | 🟡 Modified, uncommitted, not verified |
-| Real-audio validation | ✅ `scale.wav` transcribes correctly (E4 at 17.95–18.16s, no ghost A2) |
-| Real-audio vibrato | ⏸️ Awaiting `vibrato.wav` |
-| Host verification (Logic/Ableton) | ❌ Not yet performed |
+| Suite | Result (2026-12-09) |
+|-------|---------------------|
+| MelodifyCoreTests | ✅ 163 assertions in 35 test cases |
+| MelodifyPluginTests | ✅ 44 assertions in 6 test cases |
+| `auval -v aufx MLDF AuMa` | ✅ pass (warns the AU is `aufx` but emits MIDI) |
+| Real audio: `scale.wav` (TikTok clip) | ✅ eight-note scale transcribed |
+| Real audio: your own dry recordings, vibrato | ⏸ not done |
+| Host matrix (Logic, FL Studio, Reaper) | ❌ not done. Ableton tested by hand |
 
 ---
 
-## 7. Remaining Roadmap (Priority Order)
+## 6. Known issues and risks
 
-### Phase A — Ship Milestone 4 (Integration)
-1. Review & commit the uncommitted take-recording work; get `TakeRecordingTests` green
-2. Resolve or isolate the `expected` polyfill so the full tree builds clean
-3. Verify **Standalone** in a real DAW: virtual MIDI port drives an instrument; notes off on transport stop
-4. Verify **AU/VST3** MIDI output in a host (document AU MIDI-out limitations honestly)
-5. Record & validate `vibrato.wav` through the CLI
-
-### Phase B — Complete the Play Screen (Stitch parity)
-6. Pitch wheel / scale wheel visualization (hero display)
-7. Calibration wizard (3-step: gain stage → pitch range → noise floor), wired to live detector
-8. Preset name display, skin selector (hardware finishes)
-
-### Phase C — Complete the Play Screen (Stitch parity)
-9. Scale lock engine + Scale & Key screen (root, scale, stickiness)
-10. Chord expansion (triads → 7ths) behind the Chords toggle
-
-### Phase C — Expressive Engine
-11. Vibrato → CC1, amplitude → CC11 output streams
-12. MIDI Mapping Matrix screen (4 CC lanes with live meters)
-13. Envelope follower, breath detection
-
-### Phase D — Advanced Features
-14. Transient detection + 8 trainable triggers (Triggers & Sound Library screen)
-15. Gesture classification with confidence + priority
-
-### Phase F — Product Polish
-16. AU/VST3 compatibility matrix across Logic, Ableton, FL Studio, Reaper
-17. CPU optimization, installer, code signing/notarization
-17. Licensing, documentation, release packaging
+1. **MIDI filename format needs checking.** The code calls JUCE `Time::toString(true, true, false, false)`, which most likely produces something like `9-Dec-2026-1016am`, not the `YYYYMMDD-HHMMSS` the comment describes. It also has no seconds, so two takes in the same minute with the same first note overwrite each other. Fix: `Time::formatted("%Y%m%d-%H%M%S")`.
+2. **Licensing needs a proper check.** The original LICENSE (Damien Ronssin / NeuralNote) was replaced with an MIT license under AUDYO MACHINE. If any NeuralNote-derived code remains in the tree, its original license terms and notices may still have to be kept. Check this before any public release. Also confirm the licences of muscriptor and the soundfonts (the soundfont credit text is kept in `Installers/license.txt`).
+3. **`ThirdParty/muscriptor.cpp` was committed as an embedded git repo, not a submodule.** Fresh clones of the repo won't contain it. Either add it as a proper submodule or vendor the files.
+4. **Install artifacts were flaky.** In the last session the VST3, AU and Standalone bundles were intermittently empty after builds. Do one clean build and confirm each binary exists before calling a release.
+5. **Speech and noise become notes.** The detector transcribes any pitched sound. Rejecting speech, applause and breath is not done.
+6. **Airy and soft vocals** lose notes when the gate and sensitivity are strict. Tune with your own recordings.
+7. **Latency.** A 2048-sample analysis window plus the 25 ms note-on confirmation gives a perceptible delay. `latency_probe` exists to measure it. Smaller windows raise the minimum pitch.
+8. **Wide vibrato** may still retrigger notes (the 60-cent switch threshold is a first guess).
+9. **AU limits.** Logic and others may not route MIDI out of an `aufx` audio effect. Standalone's virtual port is the reliable route today.
+10. **Only the macOS installer exists**, and it is not yet built into a signed, notarized `.pkg`.
+11. **No Windows or Linux.** Those installers were deleted. The Standalone MIDI sink is macOS only.
+12. **Build time.** Full configure and build is very slow on this machine (hundreds of seconds). Build one target at a time.
 
 ---
 
-## 8. Key Files Reference
+## 7. Roadmap (priority order)
+
+### Phase A: Release hardening (next)
+1. Fix MIDI filename format and same-minute collisions, with a test.
+2. Resolve the licensing check and the `muscriptor.cpp` submodule problem.
+3. Clean build from a fresh clone; verify all three formats and auval.
+4. Record dry `scale.wav` and `vibrato.wav`; run them through the CLI and tune.
+5. Build the macOS `.pkg`; sign and notarize.
+
+### Phase B: Play screen parity
+6. Calibration wizard (gain → pitch range → noise floor).
+7. Pitch/scale wheel, preset name, skins.
+8. Sensitivity tuning for airy vocals; speech rejection.
+
+### Phase C: Harmony
+9. Scale lock engine and Scale & Key screen.
+10. Chord expansion.
+
+### Phase D: Instrument input (after scales)
+11. **Mono instrument mode:** a source selector (Voice / Instrument) that retunes the existing engine: wider pitch range, instrument-friendly gate and note timing, no vocal assumptions. Test on guitar, bass and flute loops via the CLI first.
+12. **Polyphonic mode (chords, piano, full guitar parts):** needs a different detector, since YIN finds one pitch at a time. Options to evaluate: a neural note transcriber (offline or near-live) or a polyphonic spectral method. This was the original "Studio" idea; pick the approach after real tests on your own loops.
+13. **Loop and file input:** drop in an audio loop (WAV) and convert it to a MIDI clip, in addition to live input. Reuses the take export and drag-to-DAW code.
+14. Decide whether polyphony is live, offline only, or both. Offline is far easier and is likely the first version.
+
+### Phase E: Expression
+15. Vibrato → CC1, amplitude → CC11, envelope follower, breath.
+16. MIDI Mapping Matrix screen.
+
+### Phase F: Percussion and gestures
+17. Transient detection and 8 trainable triggers.
+18. Gesture classification.
+
+### Phase G: Product polish
+19. Host compatibility matrix (Logic, Ableton, FL Studio, Reaper).
+20. CPU and latency optimisation.
+21. Licensing, docs, release packaging.
+
+---
+
+## 8. Start here tomorrow
+
+1. `git status` and `git log --oneline -5` on `main`.
+2. Fix take filenames (issue 1) and add a test.
+3. Look into the `muscriptor.cpp` embedded-repo warning (issue 3).
+4. Record your own dry scale and vibrato takes.
+
+---
+
+## 9. Key files
 
 | File | Purpose |
 |------|---------|
-| `Source/Core/Pitch/YinDetector.cpp` | Real YIN detector, energy-weighted confidence |
-| `Source/Core/Notes/NoteStateMachine.cpp` | Note state machine (hysteresis, legato) |
-| `Source/Core/Streaming/StreamingPitchPipeline.h` | Ring-buffer streaming for any block size |
-| `Source/Core/Takes/` | Take capture + MIDI file export |
-| `Source/Core/Tools/melodify_cli.cpp` | WAV → MIDI notes CLI |
-| `Source/Plugin/MelodifyAudioProcessor.h/.cpp` | Audio thread: pipeline, MIDI emit, takes |
-| `Source/Plugin/MelodifyAudioProcessorEditor.h/.cpp` | Minimal editor (note, confidence, MIDI LED) |
-| `Source/Plugin/MelodifyParameters.h/.cpp` | APVTS: sensitivity, gate, transpose, gain, channel |
-| `Source/Plugin/MelodifyLookAndFeel.h/.cpp` | Hardware aesthetic colours/drawing |
-| `Source/Core/Tests/Pitch/PitchDetectionTests.cpp` | Pitch tests incl. A2 regression |
-| `Source/Plugin/Tests/TakeRecordingTests.cpp` | Take tests (WIP) |
-| `UI/melodify_*/` | Stitch HTML designs (reference) |
-| `Documentation/Development/Baseline-Build-Report.md` | Original baseline environment report |
-| `Documentation/Development/Compiler-Compatibility-Report.md` | `<expected>` compiler analysis |
+| `Source/Core/Pitch/YinDetector.cpp` | YIN detector |
+| `Source/Core/Notes/NoteStateMachine.cpp` | Note logic |
+| `Source/Core/Streaming/StreamingPitchPipeline.h` | Ring-buffer pipeline |
+| `Source/Core/Takes/` | Take capture and MIDI export |
+| `Source/Core/Tools/melodify_cli.cpp` | WAV → notes CLI |
+| `Source/Plugin/MelodifyAudioProcessor.*` | Audio thread, MIDI emit, take file writing |
+| `Source/Plugin/MelodifyAudioProcessorEditor.*` | Play screen UI |
+| `Source/Plugin/MelodifyParameters.*` | Parameters |
+| `Source/Plugin/MelodifyLookAndFeel.*` | Look and feel |
+| `Source/Plugin/Tests/` | Plugin tests (takes, transpose note-off) |
+| `Installers/Mac/Melodify.pkgproj` | macOS installer project |
+| `UI design/` | Stitch HTML screens and design system |
 
 ---
 
-## 9. Bottom Line
+## 10. Bottom line
 
-**The core engine is solid and proven**: real YIN, correct note handling, streaming across block sizes, no false triggers, and real-audio validation on `scale.wav`. The plugin builds in all three formats with working standalone MIDI routing and a native Play screen with take recording.
-
-**Milestone 4 is ~85% done.** What separates you from a usable first prototype: committing and verifying the take-recording tests, resolving the muscriptor/`expected` build friction, and one real DAW session verifying MIDI routing end-to-end.
-
-Everything beyond that (calibration, scale lock, chords, CC expression, triggers, gestures) is additive on top of a foundation that no longer needs to change.
+The engine is solid, the plugin works in a real DAW, and the Play screen has its core controls. Milestone 4 is functionally done. What's left before it's shippable is release hygiene: licensing, a clean-clone build, a signed installer, and testing on your own voice. Everything after that (calibration, scale lock, CC expression, triggers) is additive.

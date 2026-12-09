@@ -1,11 +1,9 @@
-You're about to install Melodify on your computer.
+Melodify Installer Package
 
-Melodify is an audio-to-MIDI plugin that uses MuScriptor, a Kyutai/Mirelo neural network, for transcription.
+Contents:
+- macOS: Melodify.pkg (AU, VST3, Standalone)
+- Windows: Melodify-Setup.exe (VST3, Standalone)
 
-Everything in Melodify runs locally on your computer. No audio data is sent to any server, and Melodify does not collect any data from you.
+License: See license.txt (AUDYO MACHINE EULA)
 
-For more information about Melodify, to report issues, request features, contribute, or download the source code, visit:
-- https://github.com/DamRsn/Melodify
-
-For more information about MuScriptor, visit:
-- https://kyutai.org/blog/2026-07-10-muscriptor/
+Website: https://audyomachine.com

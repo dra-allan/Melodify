@@ -1,0 +1,1984 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Melodify — AUDYO MACHINE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'listening': '#22C55E',
+        'muted': '#EF4444',
+        'warning': '#F59E0B',
+        'piano-white': '#EAECEF',
+        'piano-black': '#131418',
+        'dark-primary': '#CEBDFF',
+        'dark-on-primary': '#381385',
+        'dark-primary-container': '#A78BFA',
+        'dark-on-primary-container': '#240C58',
+        'dark-secondary': '#CDBFF0',
+        'dark-on-secondary': '#342A51',
+        'dark-secondary-container': '#4B4069',
+        'dark-on-secondary-container': '#BBAEDE',
+        'dark-tertiary': '#E5B84B',
+        'dark-on-tertiary': '#3A2B00',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E0F12',
+        'dark-on-background': '#EAECEF',
+        'dark-surface': '#15161A',
+        'dark-surface-dim': '#0E0F12',
+        'dark-surface-bright': '#383B42',
+        'dark-surface-container-lowest': '#111216',
+        'dark-surface-container-low': '#1D1E23',
+        'dark-surface-container': '#24262B',
+        'dark-surface-container-high': '#2E3138',
+        'dark-surface-container-highest': '#383B43',
+        'dark-on-surface': '#EAECEF',
+        'dark-surface-variant': '#454852',
+        'dark-on-surface-variant': '#B9BFC9',
+        'dark-outline': '#8A8F99',
+        'dark-outline-variant': '#464952',
+        'dark-inverse-surface': '#EAECEF',
+        'dark-inverse-on-surface': '#1D1E23',
+        'dark-inverse-primary': '#674BB5',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'meter-tick': '60ms',
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'meter-tick': '0ms',
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'meter-tick': 'linear',
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>/* Melodify Hardware Skins — 11 Curated Finishes with Tamed Glow & Crisp Dark Outlines */
+
+/* 1. Brushed Silver (Light) */
+.analog-chassis[data-skin="silver"] {
+  --skin-accent: #0284C7;
+  --skin-accent-bright: #0369A1;
+  --skin-oled-accent: #38BDF8;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #38BDF8;
+  --skin-glow-pct: 45%;
+  --skin-panel: #D7DCE4;
+  --skin-panel-low: #C6CCD6;
+  --skin-panel-lowest: #161920;
+  --skin-panel-high: #E7EBF2;
+  --skin-border: #9AA2B0;
+  --skin-text: #15181E;
+  --skin-text-muted: #454D5C;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(0,0,0,0.03) 1px, rgba(0,0,0,0.03) 2px), linear-gradient(180deg, #D0D5DE 0%, #A9B0BC 16%, #8C93A0 84%, #6D737F 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -3px 0 rgba(0,0,0,0.55), inset 8px 0 0 #B5BCC7, inset -8px 0 0 #B5BCC7, 0 28px 56px rgba(0,0,0,0.78);
+}
+
+/* 2. Warm Brass (No Glow) */
+.analog-chassis[data-skin="brass"] {
+  --skin-accent: #F59E0B;
+  --skin-accent-bright: #FBBF24;
+  --skin-oled-accent: #FBBF24;
+  --skin-on-accent: #291800;
+  --skin-glow-color: #F59E0B;
+  --skin-glow-pct: 0%;
+  --skin-panel: #2B2317;
+  --skin-panel-low: #211B11;
+  --skin-panel-lowest: #14100A;
+  --skin-panel-high: #382E1E;
+  --skin-border: #5E4D34;
+  --skin-text: #F7F0E4;
+  --skin-text-muted: #CBBDAA;
+  background-image: repeating-linear-gradient(0deg, rgba(255,230,170,0.025) 0px, rgba(255,230,170,0.025) 1px, rgba(0,0,0,0.035) 1px, rgba(0,0,0,0.035) 2px), linear-gradient(180deg, #6E5B3A 0%, #4E4028 14%, #3B301E 86%, #251E12 100%);
+  box-shadow: inset 0 2px 0 rgba(255,224,150,0.25), inset 0 -3px 0 rgba(0,0,0,0.72), inset 8px 0 0 #5C4B2F, inset -8px 0 0 #5C4B2F, 0 28px 56px rgba(0,0,0,0.8);
+}
+
+/* 3. Studio Pearl (Light) */
+.analog-chassis[data-skin="pearl"] {
+  --skin-accent: #7C3AED;
+  --skin-accent-bright: #6D28D9;
+  --skin-oled-accent: #A78BFA;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #A78BFA;
+  --skin-glow-pct: 45%;
+  --skin-panel: #ECEEF2;
+  --skin-panel-low: #DFE3EA;
+  --skin-panel-lowest: #16151C;
+  --skin-panel-high: #F7F8FA;
+  --skin-border: #B6BDC9;
+  --skin-text: #16181D;
+  --skin-text-muted: #4B5260;
+  background-image: linear-gradient(180deg, #F4F6F9 0%, #DCE0E8 16%, #C5CBD6 84%, #A2A9B8 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), inset 0 -3px 0 rgba(0,0,0,0.42), inset 8px 0 0 #E1E5EC, inset -8px 0 0 #E1E5EC, 0 28px 56px rgba(0,0,0,0.72);
+}
+
+/* 4. Gunmetal Steel (Reduced Glow) */
+.analog-chassis[data-skin="gunmetal"] {
+  --skin-accent: #0EA5E9;
+  --skin-accent-bright: #38BDF8;
+  --skin-oled-accent: #38BDF8;
+  --skin-on-accent: #082F49;
+  --skin-glow-color: #38BDF8;
+  --skin-glow-pct: 22%;
+  --skin-panel: #1E2733;
+  --skin-panel-low: #171E28;
+  --skin-panel-lowest: #0E131A;
+  --skin-panel-high: #283444;
+  --skin-border: #405269;
+  --skin-text: #EAF2FA;
+  --skin-text-muted: #B0C0D4;
+  background-image: linear-gradient(180deg, #39485C 0%, #263140 14%, #1B232E 86%, #11161D 100%);
+  box-shadow: inset 0 2px 0 rgba(190,220,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #2E3B4C, inset -8px 0 0 #2E3B4C, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 5. Military Olive (No Glow) */
+.analog-chassis[data-skin="olive"] {
+  --skin-accent: #84CC16;
+  --skin-accent-bright: #A3E635;
+  --skin-oled-accent: #A3E635;
+  --skin-on-accent: #1A2E05;
+  --skin-glow-color: #A3E635;
+  --skin-glow-pct: 0%;
+  --skin-panel: #23261B;
+  --skin-panel-low: #1B1D14;
+  --skin-panel-lowest: #11130D;
+  --skin-panel-high: #2E3223;
+  --skin-border: #4B523B;
+  --skin-text: #F0F4E8;
+  --skin-text-muted: #BCC4AC;
+  background-image: linear-gradient(180deg, #424733 0%, #2E3224 14%, #21241A 86%, #141610 100%);
+  box-shadow: inset 0 2px 0 rgba(220,235,180,0.18), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #363B2A, inset -8px 0 0 #363B2A, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 6. Carbon Graphite (No Glow) */
+.analog-chassis[data-skin="graphite"] {
+  --skin-accent: #EAB308;
+  --skin-accent-bright: #FACC15;
+  --skin-oled-accent: #FACC15;
+  --skin-on-accent: #271F00;
+  --skin-glow-color: #FACC15;
+  --skin-glow-pct: 0%;
+  --skin-panel: #1F2024;
+  --skin-panel-low: #17181B;
+  --skin-panel-lowest: #0F1012;
+  --skin-panel-high: #2A2C31;
+  --skin-border: #44474F;
+  --skin-text: #F2F3F5;
+  --skin-text-muted: #B6BAC2;
+  background-image: linear-gradient(180deg, #34363C 0%, #222428 14%, #18191C 86%, #0E0F11 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.15), inset 0 -3px 0 rgba(0,0,0,0.78), inset 8px 0 0 #282A2F, inset -8px 0 0 #282A2F, 0 28px 56px rgba(0,0,0,0.84);
+}
+
+/* 7. Arctic Frost (Light) */
+.analog-chassis[data-skin="arctic"] {
+  --skin-accent: #0891B2;
+  --skin-accent-bright: #0E7490;
+  --skin-oled-accent: #22D3EE;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #22D3EE;
+  --skin-glow-pct: 45%;
+  --skin-panel: #D8E4EC;
+  --skin-panel-low: #C6D5DF;
+  --skin-panel-lowest: #101920;
+  --skin-panel-high: #E8F0F5;
+  --skin-border: #96AAB8;
+  --skin-text: #101A21;
+  --skin-text-muted: #3F5261;
+  background-image: linear-gradient(180deg, #DCE8F0 0%, #B8CBD8 16%, #99B0C0 84%, #768FA0 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.7), inset 0 -3px 0 rgba(0,0,0,0.5), inset 8px 0 0 #C4D4DF, inset -8px 0 0 #C4D4DF, 0 28px 56px rgba(0,0,0,0.76);
+}
+
+/* 8. Desert Sandstone (Light) */
+.analog-chassis[data-skin="sandstone"] {
+  --skin-accent: #C2410C;
+  --skin-accent-bright: #9A3412;
+  --skin-oled-accent: #FB923C;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #FB923C;
+  --skin-glow-pct: 45%;
+  --skin-panel: #DFD5C7;
+  --skin-panel-low: #CFC3B2;
+  --skin-panel-lowest: #1A1510;
+  --skin-panel-high: #ECE4D8;
+  --skin-border: #A69885;
+  --skin-text: #1E1812;
+  --skin-text-muted: #544739;
+  background-image: linear-gradient(180deg, #E2D8C9 0%, #C4B6A3 16%, #A69783 84%, #827564 100%);
+  box-shadow: inset 0 2px 0 rgba(255,248,235,0.6), inset 0 -3px 0 rgba(0,0,0,0.52), inset 8px 0 0 #CCC0AE, inset -8px 0 0 #CCC0AE, 0 28px 56px rgba(0,0,0,0.76);
+}
+
+/* 9. Deep Plum (Reduced Glow) */
+.analog-chassis[data-skin="plum"] {
+  --skin-accent: #D946EF;
+  --skin-accent-bright: #E879F9;
+  --skin-oled-accent: #E879F9;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #E879F9;
+  --skin-glow-pct: 22%;
+  --skin-panel: #25192D;
+  --skin-panel-low: #1C1322;
+  --skin-panel-lowest: #110B15;
+  --skin-panel-high: #33223E;
+  --skin-border: #553B66;
+  --skin-text: #F7EEFC;
+  --skin-text-muted: #CAB6D6;
+  background-image: linear-gradient(180deg, #493159 0%, #31213C 14%, #211629 86%, #130C18 100%);
+  box-shadow: inset 0 2px 0 rgba(235,190,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #3C284A, inset -8px 0 0 #3C284A, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 10. Sunset Amber */
+.analog-chassis[data-skin="sunset"] {
+  --skin-accent: #F97316;
+  --skin-accent-bright: #FB923C;
+  --skin-oled-accent: #FB923C;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #FB923C;
+  --skin-glow-pct: 45%;
+  --skin-panel: #291E19;
+  --skin-panel-low: #1F1612;
+  --skin-panel-lowest: #130D0B;
+  --skin-panel-high: #382821;
+  --skin-border: #5E4337;
+  --skin-text: #FCF2ED;
+  --skin-text-muted: #D4BEB4;
+  background-image: linear-gradient(180deg, #4D362B 0%, #34241D 14%, #241914 86%, #140E0B 100%);
+  box-shadow: inset 0 2px 0 rgba(255,195,160,0.22), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #3F2C23, inset -8px 0 0 #3F2C23, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 11. Default Titanium (No Glow — Clean Black Hardware) */
+.analog-chassis {
+  --skin-accent: #A78BFA;
+  --skin-accent-bright: #CEBDFF;
+  --skin-oled-accent: #CEBDFF;
+  --skin-on-accent: #381385;
+  --skin-glow-color: #A78BFA;
+  --skin-glow-pct: 0%;
+  --skin-panel: #24262B;
+  --skin-panel-low: #1D1E23;
+  --skin-panel-lowest: #0E0F14;
+  --skin-panel-high: #2E3138;
+  --skin-border: #3E424D;
+  --skin-text: #EAECEF;
+  --skin-text-muted: #B0B5C0;
+  transform-origin: top center;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-image 250ms ease, box-shadow 250ms ease;
+}
+
+.analog-chassis[data-skin] header,
+.analog-chassis[data-skin] footer,
+.analog-chassis[data-skin] .bg-dark-surface-container {
+  background-color: var(--skin-panel) !important;
+}
+
+.analog-chassis[data-skin] .bg-dark-surface-container-low {
+  background-color: var(--skin-panel-low) !important;
+}
+
+/* Display Screens: Crisp Black Bezel Outline + Tamed Skin Backlight */
+.analog-chassis .bg-dark-surface-container-lowest,
+.analog-chassis section[aria-label="Pitch and Scale Wheel"] {
+  background-color: color-mix(in srgb, var(--skin-accent) 9%, #0D0E14) !important;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--skin-oled-accent) calc(var(--skin-glow-pct) * 0.34), transparent) 0%, transparent 66%) !important;
+  border: 1.5px solid #07080B !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--skin-oled-accent) 32%, #1C1E26),
+    inset 0 0 28px color-mix(in srgb, var(--skin-oled-accent) calc(var(--skin-glow-pct) * 0.45), transparent),
+    0 0 14px color-mix(in srgb, var(--skin-glow-color) calc(var(--skin-glow-pct) * 0.42), transparent) !important;
+}
+
+/* Pitch Wheel & Scale Wheel SVG Tracks */
+.analog-chassis svg[role="img"] circle[r="126"] {
+  fill: color-mix(in srgb, var(--skin-accent) 10%, #0F1016) !important;
+  stroke: #07080B !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--skin-glow-color) calc(var(--skin-glow-pct) * 0.65), transparent));
+}
+
+.analog-chassis[data-skin] .bg-dark-surface-container-high {
+  background-color: var(--skin-panel-high) !important;
+}
+
+.analog-chassis[data-skin] .border-dark-outline-variant {
+  border-color: var(--skin-border) !important;
+}
+
+/* Active Controls with Crisp Black Defining Outline + Tamed Glow */
+.analog-chassis .bg-dark-primary-container {
+  outline: 1.5px solid #07080B;
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.analog-chassis[data-skin] .bg-dark-primary-container {
+  background-color: var(--skin-accent) !important;
+  color: var(--skin-on-accent) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-on-primary-container {
+  color: var(--skin-on-accent) !important;
+}
+
+.analog-chassis[data-skin] .border-dark-primary-container {
+  border-color: var(--skin-accent) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-primary {
+  color: var(--skin-accent-bright) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-on-surface {
+  color: var(--skin-text) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-on-surface-variant,
+.analog-chassis[data-skin] .text-dark-outline {
+  color: var(--skin-text-muted) !important;
+}
+
+.analog-chassis[data-skin] select,
+.analog-chassis[data-skin] input[type="text"] {
+  background-color: var(--skin-panel-high) !important;
+  color: var(--skin-text) !important;
+  border-color: var(--skin-border) !important;
+}
+
+.analog-chassis[data-skin] select option {
+  background-color: var(--skin-panel-high);
+  color: var(--skin-text);
+}
+
+/* Keep Dark Display Wells, Preset OLED & Pitch Wheel High-Contrast on Light Skins */
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest select option,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest select option,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest select option,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest select option {
+  background-color: #161820 !important;
+  color: #F3F5F9 !important;
+  border-color: #07080B !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface {
+  color: #EAECEF !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant {
+  color: #B9BFC9 !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary {
+  color: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high {
+  background-color: #161820 !important;
+  color: #EAECEF !important;
+  border-color: #07080B !important;
+}
+
+/* Tamed Glow + Crisp Black Outlines on Buttons, Switches, Sliders, Knobs & Wheels */
+.analog-chassis[data-skin] .led-glow-lavender {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+  stroke: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis .silicone-pad,
+.analog-chassis button {
+  outline: 1px solid #07080B;
+}
+
+.analog-chassis .silicone-pad:hover,
+.analog-chassis button:hover {
+  box-shadow: 0 0 9px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent);
+}
+
+.analog-chassis button[role="switch"][aria-checked="true"] {
+  outline: 1.5px solid #07080B;
+  box-shadow: 0 0 9px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent) !important;
+}
+
+.analog-chassis button[role="switch"][aria-checked="false"] {
+  background-color: #0B0C10 !important;
+  border-color: #07080B !important;
+}
+
+.analog-chassis input[type="range"]::-webkit-slider-runnable-track {
+  background: #0A0B0F !important;
+  border: 1px solid #040507;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.analog-chassis input[type="range"]::-webkit-slider-thumb {
+  border: 1.5px solid #07080B !important;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice:hover {
+  filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice.is-active {
+  filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice.is-active path {
+  fill: var(--skin-accent) !important;
+  stroke: #07080B !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice.is-active text {
+  fill: var(--skin-on-accent) !important;
+}
+
+.analog-chassis[data-skin] #wheel-center-note,
+.analog-chassis[data-skin] #scale-wheel-title {
+  fill: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis[data-skin] .scale-wedge.is-root {
+  fill: var(--skin-accent) !important;
+  stroke: #07080B !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+}
+
+.analog-chassis[data-skin] .scale-wedge.is-in-scale {
+  fill: color-mix(in srgb, var(--skin-accent) 30%, #181620) !important;
+  stroke: #07080B !important;
+}
+
+.analog-chassis[data-skin] .scale-wedge-label.is-root {
+  fill: var(--skin-on-accent) !important;
+}
+
+.analog-chassis .cc-arc,
+.analog-chassis .cc-pointer {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent));
+}
+
+.analog-chassis[data-skin] .cc-arc,
+.analog-chassis[data-skin] .cc-pointer {
+  stroke: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis[data-skin] input[type="range"] {
+  accent-color: var(--skin-accent);
+}
+
+/* Professional Hardware Corner Resize Grip */
+.plugin-resize-grip {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  z-index: 30;
+  opacity: 0.72;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 2px,
+    var(--skin-oled-accent) 2px,
+    var(--skin-oled-accent) 3.5px
+  );
+  border-bottom-right-radius: 6px;
+}
+.plugin-resize-grip:hover {
+  opacity: 1;
+}
+
+/* Animated Orbital Wheel Rings */
+@keyframes wheel-orbit-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes wheel-orbit-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes wheel-hub-beat {
+  0% { stroke-opacity: 0.95; transform: scale(1); }
+  50% { stroke-opacity: 0.45; transform: scale(1.12); }
+  100% { stroke-opacity: 0.75; transform: scale(1); }
+}
+.wheel-ring-cw {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-oled-accent);
+  animation: wheel-orbit-cw 22s linear infinite;
+}
+.wheel-ring-ccw {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-accent);
+  animation: wheel-orbit-ccw 16s linear infinite;
+}
+.wheel-ring-ticks {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-oled-accent);
+  animation: wheel-orbit-cw 48s linear infinite;
+}
+.wheel-outer-track {
+  transform-origin: 140px 140px;
+  animation: wheel-orbit-cw 64s linear infinite;
+}
+.wheel-hub-pulse {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-oled-accent);
+  transition: transform 180ms ease, stroke-opacity 180ms ease;
+}
+.wheel-hub-pulse.is-beating {
+  animation: wheel-hub-beat 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Studio Key-Light Cast & Physical Cast Shadows on Hardware Surfaces */
+.analog-chassis {
+  position: relative;
+}
+.analog-chassis::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  background: linear-gradient(
+    126deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.015) 28%,
+    transparent 52%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  border-radius: inherit;
+}
+
+.analog-chassis main > section {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.42),
+    0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+.analog-chassis .silicone-pad {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
+    0 4px 8px rgba(0, 0, 0, 0.48);
+}
+
+.analog-chassis .silicone-pad:active {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.75),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Subtle OLED Glass Sheen on Display Screens */
+.analog-chassis section[aria-label="Pitch and Scale Wheel"] {
+  position: relative;
+  overflow: hidden;
+}
+.analog-chassis section[aria-label="Pitch and Scale Wheel"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.055) 0%, transparent 36%);
+}
+
+/* Outward Concentric Wavy Ripples Radiating from the Wheel (subtle, bounded) */
+@keyframes wheel-outward-wave-1 {
+  0% {
+    transform: scale(0.96) rotate(0deg);
+    stroke-opacity: 0.44;
+    stroke-width: 1.6;
+  }
+  70% {
+    stroke-opacity: 0.20;
+  }
+  100% {
+    transform: scale(1.36) rotate(14deg);
+    stroke-opacity: 0.12;
+    stroke-width: 0.9;
+  }
+}
+@keyframes wheel-outward-wave-2 {
+  0% {
+    transform: scale(0.98) rotate(0deg);
+    stroke-opacity: 0.34;
+    stroke-width: 1.4;
+  }
+  70% {
+    stroke-opacity: 0.15;
+  }
+  100% {
+    transform: scale(1.48) rotate(-16deg);
+    stroke-opacity: 0.08;
+    stroke-width: 0.8;
+  }
+}
+@keyframes wheel-outward-wave-3 {
+  0% {
+    transform: scale(1.0) rotate(0deg);
+    stroke-opacity: 0.24;
+    stroke-width: 1.2;
+  }
+  70% {
+    stroke-opacity: 0.10;
+  }
+  100% {
+    transform: scale(1.60) rotate(18deg);
+    stroke-opacity: 0.05;
+    stroke-width: 0.7;
+  }
+}
+.wheel-outward-ripple {
+  transform-origin: 180px 180px;
+  fill: none;
+  stroke: var(--skin-oled-accent);
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--skin-oled-accent) 20%, transparent));
+}
+.wheel-outward-ripple-1 {
+  transform: scale(1.12);
+  stroke-opacity: 0.14;
+  stroke-width: 1.1;
+}
+.wheel-outward-ripple-2 {
+  stroke: var(--skin-accent);
+  transform: scale(1.24) rotate(-8deg);
+  stroke-opacity: 0.10;
+  stroke-width: 1.0;
+}
+.wheel-outward-ripple-3 {
+  transform: scale(1.36) rotate(10deg);
+  stroke-opacity: 0.06;
+  stroke-width: 0.9;
+}
+.wheel-outward-ripple-1.is-rippling {
+  animation: wheel-outward-wave-1 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.wheel-outward-ripple-2.is-rippling {
+  animation: wheel-outward-wave-2 980ms cubic-bezier(0.16, 1, 0.3, 1) 100ms forwards;
+}
+.wheel-outward-ripple-3.is-rippling {
+  animation: wheel-outward-wave-3 1140ms cubic-bezier(0.16, 1, 0.3, 1) 200ms forwards;
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .wheel-slice {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 360ms cubic-bezier(0.34, 1.85, 0.58, 1), filter 200ms ease;
+    }
+    .wheel-slice:hover {
+      transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1.26);
+      filter: drop-shadow(0 8px 18px rgba(167, 139, 250, 0.65));
+    }
+    .wheel-slice.is-active {
+      transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1.34);
+      filter: drop-shadow(0 10px 24px rgba(167, 139, 250, 0.88));
+      animation: petal-burst 420ms cubic-bezier(0.34, 1.9, 0.56, 1) both;
+    }
+    @keyframes petal-burst {
+      0% { transform: translate(0px, 0px) scale(1); }
+      55% { transform: translate(calc(var(--bx, 0px) * 1.25), calc(var(--by, 0px) * 1.25)) scale(1.42); }
+      100% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1.34); }
+    }
+    .analog-chassis {
+      background-color: #1F2126;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 1px, rgba(0, 0, 0, 0.03) 1px, rgba(0, 0, 0, 0.03) 2px),
+        linear-gradient(180deg, #33353C 0%, #24262B 12%, #1D1E23 88%, #131418 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.75),
+        inset 8px 0 0 #282A30,
+        inset -8px 0 0 #282A30,
+        inset 9px 0 0 rgba(0, 0, 0, 0.48),
+        inset -9px 0 0 rgba(0, 0, 0, 0.48),
+        0 28px 56px rgba(0, 0, 0, 0.8);
+      transition: background-image 250ms ease, box-shadow 250ms ease;
+    }
+    .analog-chassis[data-skin="silver"] {
+      background-color: #9DA4B0;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0px, rgba(255, 255, 255, 0.04) 1px, rgba(0, 0, 0, 0.03) 1px, rgba(0, 0, 0, 0.03) 2px),
+        linear-gradient(180deg, #D0D5DE 0%, #A9B0BC 16%, #8C93A0 84%, #6D737F 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+        inset 8px 0 0 #B5BCC7,
+        inset -8px 0 0 #B5BCC7,
+        inset 9px 0 0 rgba(0, 0, 0, 0.35),
+        inset -9px 0 0 rgba(0, 0, 0, 0.35),
+        0 28px 56px rgba(0, 0, 0, 0.78);
+    }
+    .analog-chassis[data-skin="brass"] {
+      background-color: #4A3D26;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(0deg, rgba(255, 230, 170, 0.025) 0px, rgba(255, 230, 170, 0.025) 1px, rgba(0, 0, 0, 0.035) 1px, rgba(0, 0, 0, 0.035) 2px),
+        linear-gradient(180deg, #6E5B3A 0%, #4E4028 14%, #3B301E 86%, #251E12 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 224, 150, 0.25),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.72),
+        inset 8px 0 0 #5C4B2F,
+        inset -8px 0 0 #5C4B2F,
+        inset 9px 0 0 rgba(0, 0, 0, 0.45),
+        inset -9px 0 0 rgba(0, 0, 0, 0.45),
+        0 28px 56px rgba(0, 0, 0, 0.8);
+    }
+    .analog-chassis[data-skin="cobalt"] {
+      background-color: #1B263B;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(0deg, rgba(180, 210, 255, 0.02) 0px, rgba(180, 210, 255, 0.02) 1px, rgba(0, 0, 0, 0.03) 1px, rgba(0, 0, 0, 0.03) 2px),
+        linear-gradient(180deg, #2D3D5C 0%, #1F2B42 14%, #172033 86%, #0F1522 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(180, 210, 255, 0.2),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.75),
+        inset 8px 0 0 #25334D,
+        inset -8px 0 0 #25334D,
+        inset 9px 0 0 rgba(0, 0, 0, 0.48),
+        inset -9px 0 0 rgba(0, 0, 0, 0.48),
+        0 28px 56px rgba(0, 0, 0, 0.82);
+    }
+    .analog-screw {
+      background: radial-gradient(circle at 32% 32%, #8A93A6 0%, #383E4A 58%, #16181D 100%);
+      box-shadow:
+        0 0 0 1.5px #14161A,
+        inset 0 1px 1px rgba(255, 255, 255, 0.35),
+        0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+    .analog-screw::after {
+      content: "";
+      position: absolute;
+      inset: 42% 14%;
+      background: #14161A;
+      border-radius: 1px;
+      transform: rotate(-32deg);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .hardware-panel {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+        0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .silicone-pad {
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.12),
+        inset 0 -3px 4px rgba(0, 0, 0, 0.45),
+        0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+    .led-dome-green {
+      background: radial-gradient(circle at 35% 30%, #BBF7D0 0%, #22C55E 55%, #14532D 100%);
+      box-shadow: 0 0 0 1.5px #111317, 0 0 8px rgba(34, 197, 94, 0.75);
+    }
+    .led-glow-lavender {
+      filter: drop-shadow(0 0 5px rgba(167, 139, 250, 0.65));
+    }
+    .led-glow-green {
+      filter: drop-shadow(0 0 5px rgba(34, 197, 94, 0.6));
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #0D0F13 0%, #191C23 100%);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 20px;
+      margin-top: -7px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #8E96A8 0%, #494F5C 44%, #252830 50%, #585F6E 100%);
+      border: 1px solid #16181D;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 4px rgba(0, 0, 0, 0.8);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+
+  <div class="min-h-[1024px] w-full flex items-center justify-center p-gutter-lg lg:p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="analog-chassis relative w-full max-w-[1040px] rounded-lg border border-dark-outline-variant overflow-hidden flex flex-col">
+      <span aria-hidden="true" class="analog-screw absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <span aria-hidden="true" class="analog-screw absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <span aria-hidden="true" class="analog-screw absolute bottom-2.5 left-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <span aria-hidden="true" class="analog-screw absolute bottom-2.5 right-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <div id="plugin-resize-grip" class="plugin-resize-grip" role="slider" aria-label="Resize plugin" aria-valuemin="75" aria-valuemax="125" aria-valuenow="100" tabindex="0"></div>
+
+      <!-- UNIFIED HARDWARE-PLUGIN HEADER -->
+      <header class="bg-dark-surface-container border-b border-dark-outline-variant flex flex-col">
+        <div class="px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-8 h-8 rounded bg-dark-primary-container flex items-center justify-center text-dark-on-primary-container">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">graphic_eq</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">Melodify</h1>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant uppercase">AUDYO MACHINE</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs px-gutter-xs py-0.5 rounded bg-dark-surface-container-lowest border border-dark-outline-variant">
+              <span class="material-symbols-outlined text-[15px] text-dark-outline pl-1" aria-hidden="true">folder_open</span>
+              <button id="preset-prev" type="button" aria-label="Previous preset" class="p-0.5 text-dark-outline hover:text-dark-on-surface">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <select id="preset-select" aria-label="Performance preset" class="min-w-[168px] bg-transparent text-dark-on-surface font-body text-body-md font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary-container rounded cursor-pointer px-1">
+                <option value="Default" selected>Default</option>
+                <option value="Live Vocal Set 01">Live Vocal Set 01</option>
+                <option value="Beatbox Bass Kit">Beatbox Bass Kit</option>
+                <option value="Ambient Choir Pad">Ambient Choir Pad</option>
+                <option value="808 Trap Vox">808 Trap Vox</option>
+              </select>
+              <button id="preset-next" type="button" aria-label="Next preset" class="p-0.5 text-dark-outline hover:text-dark-on-surface">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+              <button id="preset-save-btn" type="button" aria-label="Save custom preset" title="Save current settings as preset" class="p-0.5 pl-1 border-l border-dark-outline-variant text-dark-outline hover:text-dark-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">bookmark_add</span>
+              </button>
+            </div>
+            <div class="inline-flex items-center rounded bg-dark-surface-container-lowest border border-dark-outline-variant p-0.5" role="group" aria-label="A/B Setup Compare">
+              <button type="button" data-ab-btn="A" aria-pressed="true" class="px-2 py-0.5 rounded-sm bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm">A</button>
+              <button type="button" data-ab-btn="B" aria-pressed="false" class="px-2 py-0.5 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-mono text-mono-sm">B</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="mono-sm" class="hidden sm:inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface-variant">AUDYO USB</span>
+            <button id="listening-toggle" type="button" aria-pressed="true" class="inline-flex items-center gap-gutter-sm px-gutter-md py-1 rounded-full bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container transition-colors duration-state-change shadow-inner">
+              <span id="listening-dot" class="led-dome-green w-2.5 h-2.5 rounded-full inline-block"></span>
+              <span id="listening-label" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface lowercase">listening</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5-Tab Navigation Shell -->
+        <nav aria-label="Plugin sections" class="px-gutter-lg pt-gutter-xs pb-gutter-sm flex items-center gap-gutter-xs border-t border-dark-outline-variant/60">
+          <a href="../melodify-main/MelodifyMain.html" aria-current="page" class="px-gutter-md py-1.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm shadow-inner">Play</a>
+          <a href="../triggers-library/TriggersLibrary.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">Triggers</a>
+          <a href="../scale-tuning/ScaleTuningManager.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">Scale &amp; Key</a>
+          <a href="../midi-matrix/MidiMappingMatrix.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">MIDI Matrix</a>
+          <a href="../calibration-wizard/CalibrationWizard.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">Settings</a>
+        </nav>
+
+        <!-- Thin Horizontal Mic Input Level Meter -->
+        <div class="w-full h-1.5 bg-dark-surface-container-lowest relative overflow-hidden" role="meter" aria-label="Mic input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64">
+          <div id="header-mic-meter" class="h-full w-[64%] bg-dark-primary-container transition-transform duration-meter-tick ease-meter-tick"></div>
+          <div class="absolute top-0 right-[12%] w-0.5 h-full bg-listening"></div>
+        </div>
+      </header>
+
+      <!-- EASY & FUN MAIN PLAY DECK -->
+      <main class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md p-gutter-lg">
+
+        <!-- LEFT: QUICK DRUM PADS (Tap or beatbox to trigger) -->
+        <section aria-label="Quick Triggers" class="hardware-panel lg:col-span-3 rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="led-dome-green w-2.5 h-2.5 rounded-full inline-block"></span>
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface">Triggers</h2>
+            </div>
+            <a href="../triggers-library/TriggersLibrary.html" class="font-label text-label-sm text-dark-primary hover:underline">Edit</a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm flex-1">
+            <button type="button" data-quick-pad="Kick" class="silicone-pad p-gutter-sm rounded-md bg-dark-primary-container text-dark-on-primary-container flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">graphic_eq</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Kick</span>
+            </button>
+            <button type="button" data-quick-pad="Snare" class="silicone-pad p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">graphic_eq</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Snare</span>
+            </button>
+            <button type="button" data-quick-pad="Hat" class="silicone-pad p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">graphic_eq</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Hat</span>
+            </button>
+            <button type="button" data-quick-pad="Clap" class="silicone-pad p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">graphic_eq</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Clap</span>
+            </button>
+            <button type="button" data-quick-pad="Rim" class="silicone-pad p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px] text-dark-primary" aria-hidden="true">graphic_eq</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Rim</span>
+            </button>
+            <a href="../triggers-library/TriggersLibrary.html" aria-label="Add or train trigger" class="p-gutter-sm rounded-md bg-dark-surface-container-lowest border border-dashed border-dark-outline-variant hover:border-dark-primary-container text-dark-primary flex flex-col items-center justify-center gap-1 min-h-[76px] shadow-inner">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Train</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- CENTER HERO: BIG INTERACTIVE SCALE WHEEL (Easy & Fun) -->
+        <section aria-label="Pitch and Scale Wheel" class="hardware-panel lg:col-span-6 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-md flex flex-col items-center justify-between gap-gutter-md">
+
+          <!-- Top Sliders: Input Level & Stickiness -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-dark-primary-container inline-block"></span>
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface">Pitch</span>
+              </div>
+              <button id="demo-voice-toggle" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change">
+                <span id="demo-voice-dot" class="w-2 h-2 rounded-full bg-dark-outline inline-block"></span>
+                <span>Demo Voice</span>
+              </button>
+              <button id="live-mic-toggle" type="button" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change">
+                <span id="live-mic-dot" class="w-2 h-2 rounded-full bg-dark-outline inline-block"></span>
+                <span id="live-mic-label">Live Mic</span>
+              </button>
+              <span id="pitch-bend-readout" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-dark-surface-container border border-dark-outline-variant font-mono text-mono-sm text-dark-primary tabular-nums">+0¢</span>
+            </div>
+
+            <div class="flex items-center gap-gutter-lg">
+              <label class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Input</span>
+                <input type="range" min="0" max="100" value="72" class="w-20 h-1.5 bg-dark-surface-container rounded-full appearance-none cursor-pointer accent-dark-primary-container">
+              </label>
+              <label class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Stickiness</span>
+                <input type="range" min="0" max="100" value="68" class="w-20 h-1.5 bg-dark-surface-container rounded-full appearance-none cursor-pointer accent-dark-primary-container">
+              </label>
+            </div>
+          </div>
+
+          <!-- Big Radial Scale Wheel with Bounded Wavy Outward Ripples -->
+          <div class="relative w-full flex items-center justify-center overflow-hidden">
+            <svg viewBox="0 0 360 360" aria-hidden="true" class="pointer-events-none absolute w-72 h-72 overflow-visible z-0">
+              <path class="wheel-outward-ripple wheel-outward-ripple-1" d="M314.0,180.0 L316.5,187.2 L317.5,194.5 L316.6,201.6 L313.7,208.4 L309.4,214.7 L304.9,220.6 L301.1,226.5 L298.5,232.8 L297.0,239.6 L296.0,247.0 L294.6,254.4 L291.9,261.3 L287.5,267.0 L281.5,271.4 L274.8,274.8 L267.9,277.6 L261.6,280.8 L256.2,284.9 L251.5,290.2 L247.0,296.0 L242.0,301.8 L236.2,306.3 L229.6,309.1 L222.2,310.0 L214.7,309.4 L207.3,308.5 L200.3,308.1 L193.6,309.0 L186.9,311.2 L180.0,314.0 L172.8,316.5 L165.5,317.5 L158.4,316.6 L151.6,313.7 L145.3,309.4 L139.4,304.9 L133.5,301.1 L127.2,298.5 L120.4,297.0 L113.0,296.0 L105.6,294.6 L98.7,291.9 L93.0,287.5 L88.6,281.5 L85.2,274.8 L82.4,267.9 L79.2,261.6 L75.1,256.2 L69.8,251.5 L64.0,247.0 L58.2,242.0 L53.7,236.2 L50.9,229.6 L50.0,222.2 L50.6,214.7 L51.5,207.3 L51.9,200.3 L51.0,193.6 L48.8,186.9 L46.0,180.0 L43.5,172.8 L42.5,165.5 L43.4,158.4 L46.3,151.6 L50.6,145.3 L55.1,139.4 L58.9,133.5 L61.5,127.2 L63.0,120.4 L64.0,113.0 L65.4,105.6 L68.1,98.7 L72.5,93.0 L78.5,88.6 L85.2,85.2 L92.1,82.4 L98.4,79.2 L103.8,75.1 L108.5,69.8 L113.0,64.0 L118.0,58.2 L123.8,53.7 L130.4,50.9 L137.8,50.0 L145.3,50.6 L152.7,51.5 L159.7,51.9 L166.4,51.0 L173.1,48.8 L180.0,46.0 L187.2,43.5 L194.5,42.5 L201.6,43.4 L208.4,46.3 L214.7,50.6 L220.6,55.1 L226.5,58.9 L232.8,61.5 L239.6,63.0 L247.0,64.0 L254.4,65.4 L261.3,68.1 L267.0,72.5 L271.4,78.5 L274.8,85.2 L277.6,92.1 L280.8,98.4 L284.9,103.8 L290.2,108.5 L296.0,113.0 L301.8,118.0 L306.3,123.8 L309.1,130.4 L310.0,137.8 L309.4,145.3 L308.5,152.7 L308.1,159.7 L309.0,166.4 L311.2,173.1 Z"></path>
+              <path class="wheel-outward-ripple wheel-outward-ripple-2" d="M317.3,180.0 L318.6,187.3 L318.4,194.5 L316.7,201.7 L313.8,208.4 L309.9,214.8 L305.6,220.8 L301.4,226.6 L297.8,232.4 L294.9,238.5 L292.6,245.0 L290.7,251.9 L288.7,259.0 L286.2,266.0 L282.9,272.6 L278.4,278.4 L272.9,283.2 L266.5,286.8 L259.5,289.4 L252.3,291.4 L245.3,293.1 L238.7,295.1 L232.4,297.7 L226.4,300.9 L220.6,304.8 L214.6,309.0 L208.3,313.0 L201.6,316.2 L194.5,318.3 L187.3,318.9 L180.0,318.0 L172.9,315.8 L166.0,312.9 L159.5,309.7 L153.1,306.8 L146.7,304.4 L140.1,302.9 L133.2,301.9 L126.0,301.3 L118.6,300.4 L111.3,298.9 L104.4,296.4 L98.2,292.6 L92.9,287.6 L88.5,281.6 L84.9,275.1 L81.9,268.4 L78.9,261.9 L75.7,255.8 L71.9,250.2 L67.4,245.0 L62.4,239.9 L57.2,234.7 L52.4,229.0 L48.4,222.8 L45.6,216.0 L44.2,208.9 L44.3,201.5 L45.5,194.1 L47.4,187.0 L49.3,180.0 L51.0,173.2 L51.9,166.5 L52.0,159.7 L51.6,152.7 L51.0,145.4 L50.7,138.0 L51.2,130.6 L53.0,123.4 L56.1,116.9 L60.5,111.0 L65.9,105.9 L71.9,101.5 L78.0,97.4 L83.7,93.3 L88.9,88.9 L93.6,84.0 L97.8,78.5 L102.0,72.6 L106.4,66.6 L111.3,61.1 L117.0,56.3 L123.4,52.8 L130.4,50.7 L137.7,49.9 L145.2,50.1 L152.5,50.8 L159.7,51.5 L166.5,51.8 L173.3,51.2 L180.0,50.0 L186.9,48.2 L194.0,46.4 L201.4,45.0 L208.8,44.6 L216.0,45.6 L222.9,48.0 L229.2,51.7 L235.0,56.4 L240.3,61.7 L245.3,66.9 L250.4,71.6 L255.7,75.8 L261.5,79.3 L267.8,82.5 L274.4,85.6 L281.0,89.0 L287.2,93.2 L292.5,98.3 L296.6,104.3 L299.5,111.0 L301.2,118.2 L302.1,125.6 L302.6,132.9 L303.2,140.0 L304.4,146.7 L306.4,153.1 L309.0,159.6 L312.0,166.1 L315.0,172.9 Z"></path>
+              <path class="wheel-outward-ripple wheel-outward-ripple-3" d="M317.7,180.0 L316.9,187.2 L313.9,194.1 L310.2,200.6 L307.4,207.1 L306.4,213.9 L306.8,221.2 L307.1,228.8 L305.8,236.0 L302.2,242.2 L296.6,247.3 L290.5,251.8 L285.4,256.6 L281.7,262.4 L279.1,269.2 L276.3,276.3 L272.2,282.4 L266.3,286.6 L259.1,288.9 L251.8,290.5 L245.1,292.8 L239.4,296.6 L234.2,301.8 L228.8,307.1 L222.6,311.0 L215.5,312.4 L208.0,311.7 L200.6,310.2 L193.6,309.5 L186.9,310.7 L180.0,313.4 L172.9,316.0 L165.6,317.0 L158.6,315.4 L152.0,311.7 L145.9,307.3 L139.7,303.9 L133.1,302.2 L125.8,301.8 L118.2,301.3 L111.1,299.3 L105.3,295.0 L100.9,288.9 L97.1,282.4 L92.8,276.8 L87.4,272.6 L80.9,269.2 L74.2,265.7 L68.6,261.0 L65.0,254.7 L63.4,247.3 L62.6,239.8 L61.0,233.0 L57.8,226.9 L53.2,221.2 L48.4,215.2 L45.3,208.6 L44.6,201.4 L46.1,194.1 L48.4,186.9 L49.7,180.0 L49.3,173.1 L47.4,166.1 L45.5,158.7 L45.3,151.4 L47.6,144.5 L51.9,138.4 L56.9,132.8 L61.0,127.0 L63.4,120.6 L64.5,113.3 L65.8,105.8 L68.6,99.0 L73.4,93.7 L79.9,89.9 L86.8,86.8 L92.8,83.2 L97.6,78.3 L101.6,72.1 L105.8,65.8 L111.1,60.7 L117.8,57.8 L125.2,57.0 L132.8,56.9 L139.7,56.1 L146.1,53.6 L152.3,49.6 L158.7,45.5 L165.6,43.0 L172.8,43.1 L180.0,45.4 L186.9,48.4 L193.6,50.5 L200.5,50.7 L207.7,49.6 L215.2,48.4 L222.6,49.0 L229.1,52.0 L234.8,57.0 L239.8,62.6 L245.1,67.2 L251.3,70.2 L258.4,72.1 L265.7,74.2 L272.2,77.6 L276.9,83.1 L280.1,89.9 L282.4,97.1 L285.4,103.4 L289.8,108.7 L295.5,113.3 L301.3,118.2 L305.8,124.0 L308.0,130.9 L308.1,138.4 L307.3,145.9 L307.4,152.9 L309.3,159.5 L312.6,166.1 L316.0,172.9 Z"></path>
+            </svg>
+            <div class="relative w-72 h-72 flex items-center justify-center shrink-0">
+
+            <svg viewBox="-16 -16 312 312" class="relative z-10 w-full h-full overflow-visible" role="img" aria-label="Interactive scale wheel showing A3 active in A Minor">
+              <!-- Dynamic Wavy Outer Track -->
+              <path d="M267.0,140.0 L268.9,146.8 L269.7,153.6 L268.8,160.4 L266.3,166.8 L262.7,172.9 L258.8,178.6 L255.4,184.3 L252.9,190.3 L251.3,196.7 L250.0,203.5 L248.3,210.3 L245.5,216.7 L241.4,222.1 L236.0,226.4 L229.8,229.8 L223.6,232.8 L217.8,236.0 L212.6,240.0 L208.0,244.7 L203.5,250.0 L198.6,255.0 L193.0,259.1 L186.7,261.8 L179.9,262.8 L172.9,262.7 L166.0,262.2 L159.3,262.1 L152.9,262.9 L146.5,264.7 L140.0,267.0 L133.2,268.9 L126.4,269.7 L119.6,268.8 L113.2,266.3 L107.1,262.7 L101.4,258.8 L95.7,255.4 L89.7,252.9 L83.3,251.3 L76.5,250.0 L69.7,248.3 L63.3,245.5 L57.9,241.4 L53.6,236.0 L50.2,229.8 L47.2,223.6 L44.0,217.8 L40.0,212.6 L35.3,208.0 L30.0,203.5 L25.0,198.6 L20.9,193.0 L18.2,186.7 L17.2,179.9 L17.3,172.9 L17.8,166.0 L17.9,159.3 L17.1,152.9 L15.3,146.5 L13.0,140.0 L11.1,133.2 L10.3,126.4 L11.2,119.6 L13.7,113.2 L17.3,107.1 L21.2,101.4 L24.6,95.7 L27.1,89.7 L28.7,83.3 L30.0,76.5 L31.7,69.7 L34.5,63.3 L38.6,57.9 L44.0,53.6 L50.2,50.2 L56.4,47.2 L62.2,44.0 L67.4,40.0 L72.0,35.3 L76.5,30.0 L81.4,25.0 L87.0,20.9 L93.3,18.2 L100.1,17.2 L107.1,17.3 L114.0,17.8 L120.7,17.9 L127.1,17.1 L133.5,15.3 L140.0,13.0 L146.8,11.1 L153.6,10.3 L160.4,11.2 L166.8,13.7 L172.9,17.3 L178.6,21.2 L184.3,24.6 L190.3,27.1 L196.7,28.7 L203.5,30.0 L210.3,31.7 L216.7,34.5 L222.1,38.6 L226.4,44.0 L229.8,50.2 L232.8,56.4 L236.0,62.2 L240.0,67.4 L244.7,72.0 L250.0,76.5 L255.0,81.4 L259.1,87.0 L261.8,93.3 L262.8,100.1 L262.7,107.1 L262.2,114.0 L262.1,120.7 L262.9,127.1 L264.7,133.5 Z" fill="#141219" stroke="#2B2930" stroke-width="2" class="wheel-outer-track"></path>
+
+              <!-- 7 Scale Note Petals (A, B, C, D, E, F, G) -->
+              <g data-wheel-note="A3" style="--bx: 0px; --by: -18px;" class="wheel-slice is-active cursor-pointer">
+                <path d="M140,140 L102,24 A120,120 0 0,1 178,24 Z" fill="#A78BFA" stroke="#CEBDFF" stroke-width="2"></path>
+                <text data-wheel-label="A3" x="140" y="50" text-anchor="middle" fill="#381385" font-family="Afacad Flux, sans-serif" font-size="20" font-weight="700" class="pointer-events-none">A</text>
+              </g>
+              <g data-wheel-note="B3" style="--bx: 14px; --by: -11px;" class="wheel-slice cursor-pointer">
+                <path d="M140,140 L184,26 A120,120 0 0,1 242,76 Z" fill="#211E25" stroke="#141219" stroke-width="2"></path>
+                <text data-wheel-label="B3" x="206" y="72" text-anchor="middle" fill="#E6E0EA" font-family="Afacad Flux, sans-serif" font-size="18" font-weight="600" class="pointer-events-none">B</text>
+              </g>
+              <g data-wheel-note="C4" style="--bx: 18px; --by: 4px;" class="wheel-slice cursor-pointer">
+                <path d="M140,140 L246,82 A120,120 0 0,1 256,158 Z" fill="#211E25" stroke="#141219" stroke-width="2"></path>
+                <text data-wheel-label="C4" x="234" y="132" text-anchor="middle" fill="#E6E0EA" font-family="Afacad Flux, sans-serif" font-size="18" font-weight="600" class="pointer-events-none">C</text>
+              </g>
+              <g data-wheel-note="D4" style="--bx: 8px; --by: 16px;" class="wheel-slice cursor-pointer">
+                <path d="M140,140 L254,164 A120,120 0 0,1 214,232 Z" fill="#211E25" stroke="#141219" stroke-width="2"></path>
+                <text data-wheel-label="D4" x="214" y="198" text-anchor="middle" fill="#E6E0EA" font-family="Afacad Flux, sans-serif" font-size="18" font-weight="600" class="pointer-events-none">D</text>
+              </g>
+              <g data-wheel-note="E4" style="--bx: -8px; --by: 16px;" class="wheel-slice cursor-pointer">
+                <path d="M140,140 L208,236 A120,120 0 0,1 124,258 Z" fill="#211E25" stroke="#141219" stroke-width="2"></path>
+                <text data-wheel-label="E4" x="158" y="236" text-anchor="middle" fill="#E6E0EA" font-family="Afacad Flux, sans-serif" font-size="18" font-weight="600" class="pointer-events-none">E</text>
+              </g>
+              <g data-wheel-note="F4" style="--bx: -18px; --by: 4px;" class="wheel-slice cursor-pointer">
+                <path d="M140,140 L118,258 A120,120 0 0,1 42,208 Z" fill="#211E25" stroke="#141219" stroke-width="2"></path>
+                <text data-wheel-label="F4" x="90" y="220" text-anchor="middle" fill="#E6E0EA" font-family="Afacad Flux, sans-serif" font-size="18" font-weight="600" class="pointer-events-none">F</text>
+              </g>
+              <g data-wheel-note="G4" style="--bx: -14px; --by: -11px;" class="wheel-slice cursor-pointer">
+                <path d="M140,140 L38,202 A120,120 0 0,1 96,26 Z" fill="#211E25" stroke="#141219" stroke-width="2"></path>
+                <text data-wheel-label="G4" x="64" y="114" text-anchor="middle" fill="#E6E0EA" font-family="Afacad Flux, sans-serif" font-size="18" font-weight="600" class="pointer-events-none">G</text>
+              </g>
+
+              <!-- Animated Dynamic Wavy Orbital & Tick Rings -->
+              <path d="M261.8,140.0 L263.1,146.4 L263.1,152.9 L261.8,159.3 L259.2,165.3 L256.1,171.1 L252.9,176.7 L250.3,182.4 L248.4,188.3 L247.0,194.5 L245.5,200.9 L243.4,207.1 L240.2,212.8 L235.8,217.6 L230.6,221.6 L225.0,225.0 L219.5,228.3 L214.4,231.9 L209.8,236.0 L205.4,240.7 L200.9,245.5 L196.0,249.8 L190.4,253.1 L184.2,255.1 L177.7,255.9 L171.1,256.1 L164.7,256.2 L158.5,256.7 L152.4,258.1 L146.3,259.9 L140.0,261.8 L133.6,263.1 L127.1,263.1 L120.7,261.8 L114.7,259.2 L108.9,256.1 L103.3,252.9 L97.6,250.3 L91.7,248.4 L85.5,247.0 L79.1,245.5 L72.9,243.4 L67.2,240.2 L62.4,235.8 L58.4,230.6 L55.0,225.0 L51.7,219.5 L48.1,214.4 L44.0,209.8 L39.3,205.4 L34.5,200.9 L30.2,196.0 L26.9,190.4 L24.9,184.2 L24.1,177.7 L23.9,171.1 L23.8,164.7 L23.3,158.5 L21.9,152.4 L20.1,146.3 L18.2,140.0 L16.9,133.6 L16.9,127.1 L18.2,120.7 L20.8,114.7 L23.9,108.9 L27.1,103.3 L29.7,97.6 L31.6,91.7 L33.0,85.5 L34.5,79.1 L36.6,72.9 L39.8,67.2 L44.2,62.4 L49.4,58.4 L55.0,55.0 L60.5,51.7 L65.6,48.1 L70.2,44.0 L74.6,39.3 L79.1,34.5 L84.0,30.2 L89.6,26.9 L95.8,24.9 L102.3,24.1 L108.9,23.9 L115.3,23.8 L121.5,23.3 L127.6,21.9 L133.7,20.1 L140.0,18.2 L146.4,16.9 L152.9,16.9 L159.3,18.2 L165.3,20.8 L171.1,23.9 L176.7,27.1 L182.4,29.7 L188.3,31.6 L194.5,33.0 L200.9,34.5 L207.1,36.6 L212.8,39.8 L217.6,44.2 L221.6,49.4 L225.0,55.0 L228.3,60.5 L231.9,65.6 L236.0,70.2 L240.7,74.6 L245.5,79.1 L249.8,84.0 L253.1,89.6 L255.1,95.8 L255.9,102.3 L256.1,108.9 L256.2,115.3 L256.7,121.5 L258.1,127.6 L259.9,133.7 Z" fill="none" stroke-width="2" stroke-dasharray="2 10" opacity="0.4" class="wheel-ring-ticks pointer-events-none"></path>
+              <path d="M229.7,140.0 L230.3,144.7 L230.1,149.5 L229.1,154.1 L227.4,158.6 L225.2,162.8 L222.8,166.9 L220.3,170.8 L218.1,174.8 L216.2,178.8 L214.5,183.0 L213.0,187.4 L211.3,191.8 L209.4,196.2 L207.0,200.4 L204.1,204.1 L200.5,207.2 L196.5,209.7 L192.1,211.7 L187.6,213.3 L183.2,214.8 L178.9,216.3 L174.7,218.0 L170.7,220.1 L166.8,222.4 L162.7,224.8 L158.5,227.0 L154.1,228.9 L149.5,230.0 L144.7,230.4 L140.0,230.0 L135.3,228.9 L130.8,227.3 L126.4,225.6 L122.2,223.9 L117.9,222.5 L113.6,221.4 L109.1,220.6 L104.5,219.8 L99.8,218.9 L95.2,217.7 L90.8,215.8 L86.8,213.3 L83.2,210.1 L80.2,206.4 L77.6,202.4 L75.3,198.2 L73.1,194.1 L70.8,190.2 L68.3,186.5 L65.5,183.0 L62.5,179.5 L59.4,175.9 L56.6,172.0 L54.2,167.9 L52.5,163.4 L51.6,158.8 L51.4,154.0 L51.9,149.3 L52.7,144.6 L53.7,140.0 L54.5,135.5 L55.1,131.1 L55.3,126.6 L55.3,122.0 L55.2,117.3 L55.4,112.5 L56.0,107.8 L57.3,103.2 L59.3,98.9 L62.1,95.0 L65.3,91.5 L69.0,88.4 L72.7,85.5 L76.2,82.6 L79.6,79.6 L82.7,76.4 L85.7,72.9 L88.6,69.3 L91.8,65.7 L95.2,62.3 L99.0,59.5 L103.2,57.2 L107.7,55.8 L112.4,55.0 L117.2,54.8 L121.9,54.9 L126.5,55.0 L131.1,55.0 L135.5,54.6 L140.0,54.0 L144.6,53.1 L149.2,52.3 L154.0,51.8 L158.8,51.8 L163.4,52.5 L167.9,54.0 L172.1,56.3 L176.0,59.0 L179.7,62.1 L183.2,65.2 L186.6,68.2 L190.2,70.9 L194.0,73.3 L198.0,75.6 L202.1,77.9 L206.1,80.5 L209.9,83.4 L213.2,86.8 L215.9,90.7 L217.9,95.0 L219.3,99.6 L220.2,104.3 L220.9,108.9 L221.6,113.5 L222.5,117.9 L223.7,122.2 L225.2,126.5 L226.9,130.9 L228.5,135.4 Z" fill="none" stroke-width="1.75" stroke-dasharray="18 10 6 10" opacity="0.58" class="wheel-ring-cw pointer-events-none"></path>
+              <path d="M197.8,140.0 L197.9,143.0 L197.6,146.1 L196.9,149.0 L195.8,151.9 L194.5,154.6 L193.0,157.2 L191.3,159.7 L189.7,162.1 L188.2,164.6 L186.8,167.0 L185.4,169.5 L184.2,172.1 L182.9,174.7 L181.5,177.4 L180.0,180.0 L178.3,182.6 L176.3,184.9 L174.1,186.9 L171.6,188.6 L168.8,189.9 L166.0,190.9 L163.0,191.6 L160.0,192.1 L157.0,192.4 L154.1,192.7 L151.3,192.9 L148.4,193.3 L145.7,193.8 L142.9,194.4 L140.0,195.1 L137.1,195.7 L134.1,196.2 L131.1,196.5 L128.0,196.4 L125.0,196.0 L122.1,195.1 L119.3,193.9 L116.7,192.3 L114.3,190.4 L112.1,188.4 L109.9,186.3 L107.9,184.2 L105.9,182.1 L103.9,180.1 L101.7,178.3 L99.5,176.4 L97.3,174.6 L94.9,172.7 L92.7,170.7 L90.6,168.5 L88.7,166.2 L87.1,163.6 L85.9,160.8 L85.0,157.9 L84.6,154.8 L84.5,151.8 L84.7,148.8 L85.0,145.8 L85.4,142.9 L85.8,140.0 L86.1,137.2 L86.2,134.3 L86.3,131.5 L86.3,128.6 L86.3,125.6 L86.4,122.6 L86.8,119.6 L87.4,116.6 L88.4,113.7 L89.8,111.0 L91.5,108.5 L93.6,106.3 L95.8,104.2 L98.3,102.5 L100.8,100.8 L103.4,99.3 L105.8,97.8 L108.2,96.3 L110.6,94.7 L112.8,93.0 L115.1,91.2 L117.4,89.3 L119.9,87.5 L122.4,85.9 L125.1,84.5 L128.0,83.4 L130.9,82.7 L134.0,82.5 L137.0,82.6 L140.0,83.1 L142.9,83.9 L145.8,84.8 L148.6,85.9 L151.3,86.9 L154.0,87.8 L156.7,88.6 L159.4,89.3 L162.3,90.0 L165.1,90.7 L168.1,91.4 L170.9,92.4 L173.7,93.6 L176.4,95.1 L178.8,96.9 L180.9,99.1 L182.8,101.5 L184.3,104.1 L185.6,106.9 L186.6,109.7 L187.6,112.5 L188.5,115.3 L189.4,118.0 L190.4,120.6 L191.6,123.2 L192.8,125.9 L194.1,128.5 L195.3,131.2 L196.4,134.1 L197.3,137.0 Z" fill="none" stroke-width="1.75" stroke-dasharray="12 8" opacity="0.62" class="wheel-ring-ccw pointer-events-none"></path>
+
+              <!-- Center Hub showing current note A3 & live pitch-bend arc (always on top) -->
+              <path id="wheel-hub-pulse" d="M182.6,140.0 L183.1,142.3 L183.3,144.5 L183.1,146.8 L182.5,149.0 L181.5,151.1 L180.3,153.1 L178.9,154.9 L177.5,156.7 L176.2,158.4 L175.0,160.2 L173.9,162.0 L173.0,164.0 L172.1,166.0 L171.2,168.1 L170.1,170.1 L168.9,172.1 L167.4,173.8 L165.6,175.3 L163.6,176.4 L161.5,177.2 L159.2,177.7 L157.0,178.1 L154.7,178.4 L152.6,178.6 L150.5,179.0 L148.4,179.6 L146.4,180.3 L144.3,181.1 L142.2,181.9 L140.0,182.6 L137.7,183.1 L135.5,183.3 L133.2,183.1 L131.0,182.5 L128.9,181.5 L126.9,180.3 L125.1,178.9 L123.3,177.5 L121.6,176.2 L119.8,175.0 L118.0,173.9 L116.0,173.0 L114.0,172.1 L111.9,171.2 L109.9,170.1 L107.9,168.9 L106.2,167.4 L104.7,165.6 L103.6,163.6 L102.8,161.5 L102.3,159.2 L101.9,157.0 L101.6,154.7 L101.4,152.6 L101.0,150.5 L100.4,148.4 L99.7,146.4 L98.9,144.3 L98.1,142.2 L97.4,140.0 L96.9,137.7 L96.7,135.5 L96.9,133.2 L97.5,131.0 L98.5,128.9 L99.7,126.9 L101.1,125.1 L102.5,123.3 L103.8,121.6 L105.0,119.8 L106.1,118.0 L107.0,116.0 L107.9,114.0 L108.8,111.9 L109.9,109.9 L111.1,107.9 L112.6,106.2 L114.4,104.7 L116.4,103.6 L118.5,102.8 L120.8,102.3 L123.0,101.9 L125.3,101.6 L127.4,101.4 L129.5,101.0 L131.6,100.4 L133.6,99.7 L135.7,98.9 L137.8,98.1 L140.0,97.4 L142.3,96.9 L144.5,96.7 L146.8,96.9 L149.0,97.5 L151.1,98.5 L153.1,99.7 L154.9,101.1 L156.7,102.5 L158.4,103.8 L160.2,105.0 L162.0,106.1 L164.0,107.0 L166.0,107.9 L168.1,108.8 L170.1,109.9 L172.1,111.1 L173.8,112.6 L175.3,114.4 L176.4,116.4 L177.2,118.5 L177.7,120.8 L178.1,123.0 L178.4,125.3 L178.6,127.4 L179.0,129.5 L179.6,131.6 L180.3,133.6 L181.1,135.7 L181.9,137.8 Z" fill="none" stroke-width="2" opacity="0.7" class="wheel-hub-pulse pointer-events-none"></path>
+              <circle cx="140" cy="140" r="38" fill="#16151C" stroke="#07080B" stroke-width="2"></circle>
+              <circle id="pitch-bend-arc" cx="140" cy="140" r="35" fill="none" stroke="#22C55E" stroke-width="2.5" stroke-dasharray="18 202" stroke-linecap="round" transform="rotate(-99 140 140)" opacity="0.75" class="pointer-events-none transition-transform duration-150"></circle>
+              <text id="wheel-center-note" x="140" y="148" text-anchor="middle" fill="#CEBDFF" font-family="Afacad Flux, sans-serif" font-size="26" font-weight="700">A3</text>
+            </svg>
+            </div>
+          </div>
+
+          <!-- Simple Key, Scale, Chords & Octave Row -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-dark-outline-variant">
+            <div class="flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Key</span>
+              <select id="key-select" aria-label="Key" class="min-h-8 px-gutter-sm py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-mono-sm">
+                <option selected>A</option>
+                <option>C</option>
+                <option>D</option>
+                <option>E</option>
+                <option>G</option>
+              </select>
+              <select id="scale-select" aria-label="Scale" class="min-h-8 px-gutter-sm py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-body text-body-md">
+                <option selected>Minor</option>
+                <option>Major</option>
+                <option>Pentatonic</option>
+                <option>Blues</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <button id="chords-toggle" type="button" role="switch" aria-checked="true" class="relative inline-flex items-center w-9 h-5 rounded-full bg-dark-primary-container p-0.5">
+                  <span class="inline-block w-4 h-4 rounded-full bg-dark-on-primary-container translate-x-4"></span>
+                </button>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Chords</span>
+              </label>
+              <select id="chord-mode-select" aria-label="Chord mode" class="min-h-8 px-gutter-sm py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-body text-body-md">
+                <option selected>Triads</option>
+                <option>7ths</option>
+                <option>Sus4</option>
+                <option>Add9</option>
+                <option>Power 5th</option>
+                <option>Octave</option>
+                <option>Off</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Interactive Chord Trigger Strip -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-1.5 pt-1">
+            <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Chord Triggers">
+              <button type="button" data-chord-trigger="A3" data-chord-label="Am" class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-mono text-mono-sm transition-colors duration-state-change">i Am</button>
+              <button type="button" data-chord-trigger="C4" data-chord-label="C" class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-mono text-mono-sm transition-colors duration-state-change">III C</button>
+              <button type="button" data-chord-trigger="D4" data-chord-label="Dm" class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-mono text-mono-sm transition-colors duration-state-change">iv Dm</button>
+              <button type="button" data-chord-trigger="E4" data-chord-label="Em" class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-mono text-mono-sm transition-colors duration-state-change">v Em</button>
+              <button type="button" data-chord-trigger="F4" data-chord-label="F" class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-mono text-mono-sm transition-colors duration-state-change">VI F</button>
+              <button type="button" data-chord-trigger="G4" data-chord-label="G" class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-mono text-mono-sm transition-colors duration-state-change">VII G</button>
+            </div>
+            <button id="chord-hold-toggle" type="button" aria-pressed="false" class="px-2.5 py-1 rounded bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change">Hold</button>
+          </div>
+
+          <!-- Audio-to-MIDI Ghost-Note & Artifact Rejection Strip -->
+          <div class="w-full pt-gutter-xs border-t border-dark-outline-variant/60 flex flex-wrap items-center justify-between gap-gutter-sm">
+            <label class="flex items-center gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Gate</span>
+              <input id="gate-slider" type="range" min="-60" max="-18" value="-42" class="w-16 h-1.5 bg-dark-surface-container rounded-full appearance-none cursor-pointer accent-dark-primary-container">
+              <span id="gate-val" class="font-mono text-mono-sm text-dark-primary tabular-nums">-42dB</span>
+            </label>
+            <label class="flex items-center gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Min Hold</span>
+              <input id="hold-ms-slider" type="range" min="10" max="120" value="35" class="w-16 h-1.5 bg-dark-surface-container rounded-full appearance-none cursor-pointer accent-dark-primary-container">
+              <span id="hold-ms-val" class="font-mono text-mono-sm text-dark-primary tabular-nums">35ms</span>
+            </label>
+            <button id="ghost-filter-toggle" type="button" aria-pressed="true" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-primary-container border border-dark-primary text-dark-on-primary-container font-mono text-mono-sm transition-colors duration-state-change">
+              <span id="ghost-filter-dot" class="w-2 h-2 rounded-full bg-listening inline-block"></span>
+              <span id="ghost-filter-label">Ghost Filter: ON</span>
+            </button>
+          </div>
+
+          <!-- MIDI Riff Capture Buffer -->
+          <div class="w-full pt-gutter-xs border-t border-dark-outline-variant/60 flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant shrink-0">Riff</span>
+              <div id="riff-buffer-track" class="flex items-center gap-1 overflow-hidden">
+                <span class="px-1.5 py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-mono-sm text-dark-primary">A3</span>
+                <span class="px-1.5 py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface-variant">C4</span>
+                <span class="px-1.5 py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface-variant">E4</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="riff-play-btn" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-label text-label-sm transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">play_arrow</span>
+                <span>Play</span>
+              </button>
+              <button id="riff-clear-btn" type="button" class="px-2 py-0.5 rounded bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change">Clear</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT: 4 FUN VOWEL & EXPRESSION RINGS -->
+        <section aria-label="Vocal Expression" class="lg:col-span-3 rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface">Expression</h2>
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Tap to Lock</span>
+              <a href="../midi-matrix/MidiMappingMatrix.html" class="font-label text-label-sm text-dark-primary hover:underline">MIDI</a>
+            </div>
+          </div>
+
+          <!-- 2x2 Vowel & Envelope Rings (tap to lock/unlock) -->
+          <div class="grid grid-cols-2 gap-gutter-sm flex-1 items-center">
+            <button type="button" data-exp-card="open" aria-pressed="false" class="relative p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container flex flex-col items-center justify-center gap-1 min-h-[112px] shadow-inner transition-colors duration-state-change">
+              <span class="exp-lock-icon hidden material-symbols-outlined text-[13px] text-dark-primary absolute top-1.5 right-1.5" aria-hidden="true">lock</span>
+              <svg viewBox="0 0 64 64" class="w-16 h-16" aria-hidden="true">
+                <defs>
+                  <linearGradient id="expBezel" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#585E6C"></stop>
+                    <stop offset="50%" stop-color="#2B2F38"></stop>
+                    <stop offset="100%" stop-color="#454A56"></stop>
+                  </linearGradient>
+                  <radialGradient id="expWell" cx="50%" cy="45%" r="55%">
+                    <stop offset="0%" stop-color="#1A1D23"></stop>
+                    <stop offset="100%" stop-color="#0E1014"></stop>
+                  </radialGradient>
+                </defs>
+                <circle cx="32" cy="32" r="29" fill="none" stroke="url(#expBezel)" stroke-width="2"></circle>
+                <circle cx="32" cy="32" r="25" fill="url(#expWell)" stroke="#1E2128" stroke-width="3.5"></circle>
+                <circle cx="32" cy="32" r="25" fill="none" stroke="#A78BFA" stroke-width="3.5" stroke-dasharray="105 157" stroke-linecap="round" transform="rotate(-90 32 32)" class="led-glow-lavender"></circle>
+                <text x="32" y="36" text-anchor="middle" fill="#E8ECF2" font-family="Spline Sans Mono, monospace" font-size="11">aaa</text>
+              </svg>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Open</span>
+            </button>
+
+            <button type="button" data-exp-card="bright" aria-pressed="false" class="relative p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-primary-container hover:border-dark-primary flex flex-col items-center justify-center gap-1 min-h-[112px] shadow-inner transition-colors duration-state-change">
+              <span class="exp-lock-icon hidden material-symbols-outlined text-[13px] text-dark-primary absolute top-1.5 right-1.5" aria-hidden="true">lock</span>
+              <svg viewBox="0 0 64 64" class="w-16 h-16" aria-hidden="true">
+                <circle cx="32" cy="32" r="29" fill="none" stroke="url(#expBezel)" stroke-width="2"></circle>
+                <circle cx="32" cy="32" r="25" fill="url(#expWell)" stroke="#1E2128" stroke-width="3.5"></circle>
+                <circle cx="32" cy="32" r="25" fill="none" stroke="#CEBDFF" stroke-width="3.5" stroke-dasharray="134 157" stroke-linecap="round" transform="rotate(-90 32 32)" class="led-glow-lavender"></circle>
+                <text x="32" y="36" text-anchor="middle" fill="#CEBDFF" font-family="Spline Sans Mono, monospace" font-size="11">eee</text>
+              </svg>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-primary">Bright</span>
+            </button>
+
+            <button type="button" data-exp-card="warm" aria-pressed="false" class="relative p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container flex flex-col items-center justify-center gap-1 min-h-[112px] shadow-inner transition-colors duration-state-change">
+              <span class="exp-lock-icon hidden material-symbols-outlined text-[13px] text-dark-primary absolute top-1.5 right-1.5" aria-hidden="true">lock</span>
+              <svg viewBox="0 0 64 64" class="w-16 h-16" aria-hidden="true">
+                <circle cx="32" cy="32" r="29" fill="none" stroke="url(#expBezel)" stroke-width="2"></circle>
+                <circle cx="32" cy="32" r="25" fill="url(#expWell)" stroke="#1E2128" stroke-width="3.5"></circle>
+                <circle cx="32" cy="32" r="25" fill="none" stroke="#A78BFA" stroke-width="3.5" stroke-dasharray="61 157" stroke-linecap="round" transform="rotate(-90 32 32)" class="led-glow-lavender"></circle>
+                <text x="32" y="36" text-anchor="middle" fill="#E8ECF2" font-family="Spline Sans Mono, monospace" font-size="11">ooo</text>
+              </svg>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Warm</span>
+            </button>
+
+            <button type="button" data-exp-card="level" aria-pressed="false" class="relative p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container flex flex-col items-center justify-center gap-1 min-h-[112px] shadow-inner transition-colors duration-state-change">
+              <span class="exp-lock-icon hidden material-symbols-outlined text-[13px] text-dark-primary absolute top-1.5 right-1.5" aria-hidden="true">lock</span>
+              <svg viewBox="0 0 64 64" class="w-16 h-16" aria-hidden="true">
+                <circle cx="32" cy="32" r="29" fill="none" stroke="url(#expBezel)" stroke-width="2"></circle>
+                <circle cx="32" cy="32" r="25" fill="url(#expWell)" stroke="#1E2128" stroke-width="3.5"></circle>
+                <circle cx="32" cy="32" r="25" fill="none" stroke="#22C55E" stroke-width="3.5" stroke-dasharray="122 157" stroke-linecap="round" transform="rotate(-90 32 32)" class="led-glow-green"></circle>
+                <text x="32" y="36" text-anchor="middle" fill="#E8ECF2" font-family="Spline Sans Mono, monospace" font-size="11">env</text>
+              </svg>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Level</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- SIMPLE BOTTOM SOUND & OUTPUT STRIP -->
+      <footer class="border-t border-dark-outline-variant bg-dark-surface-container pl-gutter-lg pr-10 py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-lg">
+          <label class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Sound</span>
+            <select id="sound-select" class="min-h-8 px-gutter-md py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-body text-body-md">
+              <option selected>Warm Pad</option>
+              <option>Analog Lead</option>
+              <option>808 Sub</option>
+              <option>External MIDI Only</option>
+            </select>
+          </label>
+
+          <label class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Skin</span>
+            <select id="skin-select" aria-label="Hardware skin" class="min-h-8 px-gutter-md py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-body text-body-md">
+              <option value="titanium" selected>Titanium</option>
+              <option value="silver">Brushed Silver</option>
+              <option value="brass">Warm Brass</option>
+              <option value="pearl">Studio Pearl</option>
+              <option value="gunmetal">Gunmetal Steel</option>
+              <option value="olive">Military Olive</option>
+              <option value="graphite">Carbon Graphite</option>
+              <option value="arctic">Arctic Frost</option>
+              <option value="sandstone">Desert Sandstone</option>
+              <option value="plum">Deep Plum</option>
+              <option value="sunset">Sunset Amber</option>
+            </select>
+          </label>
+
+          <label class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Size</span>
+            <select id="zoom-select" aria-label="Plugin size" class="min-h-8 px-gutter-sm py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-mono-sm">
+              <option value="0.75">75%</option>
+              <option value="0.9">90%</option>
+              <option value="1" selected>100%</option>
+              <option value="1.15">115%</option>
+              <option value="1.25">125%</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-listening inline-block"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Audio Out</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-listening inline-block"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">MIDI Out</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const chassis = document.querySelector('.analog-chassis');
+      const skinSelect = document.getElementById('skin-select');
+      const keySelect = document.getElementById('key-select');
+      const scaleSelect = document.getElementById('scale-select');
+      const chordModeSelect = document.getElementById('chord-mode-select');
+      const soundSelect = document.getElementById('sound-select');
+      const chordsToggle = document.getElementById('chords-toggle');
+
+      function applySkin(skin) {
+        if (!chassis) return;
+        const val = skin || 'titanium';
+        if (val === 'titanium') chassis.removeAttribute('data-skin');
+        else chassis.setAttribute('data-skin', val);
+        if (skinSelect) skinSelect.value = val;
+        try { localStorage.setItem('melodify-skin', val); } catch (e) {}
+      }
+      try { applySkin(localStorage.getItem('melodify-skin') || 'titanium'); } catch (e) {}
+      if (skinSelect) skinSelect.addEventListener('change', (e) => applySkin(e.target.value));
+
+      // Web Audio Synth & Drum Engine
+      let audioCtx = null;
+      function getCtx() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+      const NOTE_FREQS = {
+        A3: 220.00, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00
+      };
+      const KEY_SHIFT = { A: 0, C: 3, D: 5, E: 7, G: 10 };
+
+      function playSynthNote(noteName, quiet, forceChord) {
+        const sound = soundSelect ? soundSelect.value : 'Warm Pad';
+        if (sound === 'External MIDI Only') return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        const baseFreq = (NOTE_FREQS[noteName] || 220) * Math.pow(2, (KEY_SHIFT[keySelect ? keySelect.value : 'A'] || 0) / 12);
+        const mode = chordModeSelect ? chordModeSelect.value : 'Triads';
+        const chordsOn = forceChord || (chordsToggle && chordsToggle.getAttribute('aria-checked') === 'true' && mode !== 'Off');
+        const CHORD_INTERVALS = {
+          Triads: [0, 3, 7],
+          '7ths': [0, 3, 7, 10],
+          Sus4: [0, 5, 7],
+          Add9: [0, 3, 7, 14],
+          'Power 5th': [0, 7, 12],
+          Octave: [0, 12]
+        };
+        const intervals = chordsOn ? (CHORD_INTERVALS[mode] || [0, 3, 7]) : [0];
+        const holdBtn = document.getElementById('chord-hold-toggle');
+        const holdOn = holdBtn && holdBtn.getAttribute('aria-pressed') === 'true';
+        const t = ctx.currentTime;
+        const peak = quiet ? 0.08 : 0.14;
+        const dur = (sound === 'Warm Pad' ? 0.65 : sound === '808 Sub' ? 0.45 : 0.35) * (holdOn ? 2.2 : 1);
+
+        intervals.forEach((semi, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+          osc.type = sound === 'Warm Pad' ? 'sawtooth' : sound === '808 Sub' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(baseFreq * Math.pow(2, semi / 12) * (sound === '808 Sub' ? 0.5 : 1), t);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(sound === 'Analog Lead' ? 2600 : 1200, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(peak / (idx + 1), t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          osc.start(t); osc.stop(t + dur + 0.02);
+        });
+      }
+
+      function playDrum(name) {
+        const ctx = getCtx();
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        if (name === 'Kick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(145, t);
+          osc.frequency.exponentialRampToValueAtTime(42, t + 0.15);
+          gain.gain.setValueAtTime(0.55, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.25);
+        } else if (name === 'Snare' || name === 'Hat' || name === 'Clap') {
+          const dur = name === 'Hat' ? 0.08 : 0.18;
+          const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = name === 'Hat' ? 'highpass' : 'bandpass';
+          filter.frequency.value = name === 'Hat' ? 6500 : 1900;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.35, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          src.start(t);
+        } else {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(840, t);
+          gain.gain.setValueAtTime(0.3, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.1);
+        }
+      }
+
+      const listenBtn = document.getElementById('listening-toggle');
+      const listenDot = document.getElementById('listening-dot');
+      const listenLabel = document.getElementById('listening-label');
+      if (listenBtn && listenDot && listenLabel) {
+        listenBtn.addEventListener('click', () => {
+          const isListening = listenBtn.getAttribute('aria-pressed') === 'true';
+          listenBtn.setAttribute('aria-pressed', String(!isListening));
+          listenDot.className = !isListening
+            ? 'led-dome-green w-2.5 h-2.5 rounded-full inline-block'
+            : 'w-2.5 h-2.5 rounded-full bg-muted inline-block';
+          listenLabel.textContent = !isListening ? 'listening' : 'muted';
+        });
+      }
+
+      // Interactive Scale Wheel Petals (macOS Dock radial pop-out on hit/hover)
+      const wheelSlices = document.querySelectorAll('.wheel-slice');
+      const wheelLabels = document.querySelectorAll('[data-wheel-label]');
+      const centerNote = document.getElementById('wheel-center-note');
+      const micMeter = document.getElementById('header-mic-meter');
+      const expRings = document.querySelectorAll('section[aria-label="Vocal Expression"] svg circle[stroke-dasharray]');
+
+      const hubPulse = document.getElementById('wheel-hub-pulse');
+      const outwardRipples = document.querySelectorAll('.wheel-outward-ripple');
+      const pitchBendArc = document.getElementById('pitch-bend-arc');
+      const pitchBendReadout = document.getElementById('pitch-bend-readout');
+
+      function updatePitchBend(cents) {
+        const clamped = Math.max(-50, Math.min(50, Math.round(cents)));
+        if (pitchBendArc) {
+          const deg = -99 + clamped * 1.1;
+          pitchBendArc.setAttribute('transform', 'rotate(' + deg.toFixed(1) + ' 140 140)');
+        }
+        if (pitchBendReadout) {
+          pitchBendReadout.textContent = (clamped >= 0 ? '+' : '') + clamped + '¢';
+        }
+      }
+
+      // Expression Lock cards
+      const expCards = document.querySelectorAll('[data-exp-card]');
+      expCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const locked = card.getAttribute('aria-pressed') === 'true';
+          card.setAttribute('aria-pressed', String(!locked));
+          const icon = card.querySelector('.exp-lock-icon');
+          if (icon) icon.classList.toggle('hidden', locked);
+          card.classList.toggle('border-dark-primary', !locked);
+        });
+      });
+
+      function pulseExpressionRings() {
+        expRings.forEach((ring) => {
+          const card = ring.closest('[data-exp-card]');
+          if (card && card.getAttribute('aria-pressed') === 'true') return;
+          const val = 45 + Math.floor(Math.random() * 105);
+          ring.setAttribute('stroke-dasharray', val + ' 157');
+        });
+        if (hubPulse) {
+          hubPulse.classList.remove('is-beating');
+          void hubPulse.getBoundingClientRect();
+          hubPulse.classList.add('is-beating');
+        }
+        outwardRipples.forEach((ripple) => {
+          ripple.classList.remove('is-rippling');
+          void ripple.getBoundingClientRect();
+          ripple.classList.add('is-rippling');
+        });
+      }
+
+      // MIDI Riff Capture Buffer
+      const riffTrack = document.getElementById('riff-buffer-track');
+      const riffPlayBtn = document.getElementById('riff-play-btn');
+      const riffClearBtn = document.getElementById('riff-clear-btn');
+      let riffNotes = ['A3', 'C4', 'E4'];
+      function renderRiff() {
+        if (!riffTrack) return;
+        riffTrack.innerHTML = '';
+        if (riffNotes.length === 0) {
+          const empty = document.createElement('span');
+          empty.className = 'font-mono text-mono-sm text-dark-outline';
+          empty.textContent = 'Empty — sing or tap notes';
+          riffTrack.appendChild(empty);
+          return;
+        }
+        riffNotes.forEach((n, idx) => {
+          const pill = document.createElement('span');
+          pill.className = idx === riffNotes.length - 1
+            ? 'px-1.5 py-0.5 rounded bg-dark-surface-container-high border border-dark-primary-container font-mono text-mono-sm text-dark-primary'
+            : 'px-1.5 py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface-variant';
+          pill.textContent = n;
+          riffTrack.appendChild(pill);
+        });
+      }
+      function recordRiffNote(note) {
+        if (!note) return;
+        riffNotes.push(note);
+        if (riffNotes.length > 8) riffNotes = riffNotes.slice(-8);
+        renderRiff();
+      }
+      if (riffClearBtn) {
+        riffClearBtn.addEventListener('click', () => {
+          riffNotes = [];
+          renderRiff();
+        });
+      }
+      if (riffPlayBtn) {
+        riffPlayBtn.addEventListener('click', () => {
+          if (riffNotes.length === 0) return;
+          riffNotes.forEach((n, i) => {
+            setTimeout(() => {
+              selectWheelNote(n, false, true);
+            }, i * 280);
+          });
+        });
+      }
+
+      function selectWheelNote(note, quiet, skipRecord, centsVal) {
+        wheelSlices.forEach((slice) => {
+          const active = slice.getAttribute('data-wheel-note') === note;
+          slice.classList.remove('is-active');
+          if (active) {
+            void slice.offsetWidth;
+            slice.classList.add('is-active');
+          }
+          const path = slice.querySelector('path');
+          if (path) {
+            path.setAttribute('fill', active ? '#A78BFA' : '#211E25');
+            path.setAttribute('stroke', active ? '#CEBDFF' : '#141219');
+          }
+        });
+        wheelLabels.forEach((l) => {
+          const active = l.getAttribute('data-wheel-label') === note;
+          l.setAttribute('fill', active ? '#381385' : '#E6E0EA');
+        });
+        if (centerNote) centerNote.textContent = note;
+        if (micMeter) micMeter.style.width = (55 + Math.floor(Math.random() * 35)) + '%';
+        updatePitchBend(typeof centsVal === 'number' ? centsVal : (Math.random() * 24 - 12));
+        if (!skipRecord) recordRiffNote(note);
+        pulseExpressionRings();
+        playSynthNote(note, quiet);
+      }
+
+      wheelSlices.forEach((slice) => {
+        slice.addEventListener('click', () => selectWheelNote(slice.getAttribute('data-wheel-note'), false));
+      });
+
+      // Live Microphone Pitch Tracking (Web Audio Autocorrelation + Gate/Ghost Filter)
+      const liveMicBtn = document.getElementById('live-mic-toggle');
+      const liveMicDot = document.getElementById('live-mic-dot');
+      const liveMicLabel = document.getElementById('live-mic-label');
+      let micStream = null, micRaf = null, micAnalyser = null, micBuf = null;
+      let lastMicNote = null, micNoteStart = 0;
+
+      function detectPitch(buf, sampleRate) {
+        let rms = 0;
+        for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+        rms = Math.sqrt(rms / buf.length);
+        const db = 20 * Math.log10(Math.max(rms, 1e-6));
+        const gateEl = document.getElementById('gate-slider');
+        const gateDb = gateEl ? parseFloat(gateEl.value) : -42;
+        if (db < gateDb) return { db, freq: 0 };
+
+        let bestOffset = -1, bestCorr = 0;
+        const minLag = Math.floor(sampleRate / 900);
+        const maxLag = Math.floor(sampleRate / 75);
+        for (let lag = minLag; lag <= maxLag; lag++) {
+          let corr = 0;
+          for (let i = 0; i < buf.length - lag; i++) corr += buf[i] * buf[i + lag];
+          if (corr > bestCorr) { bestCorr = corr; bestOffset = lag; }
+        }
+        if (bestOffset <= 0) return { db, freq: 0 };
+        return { db, freq: sampleRate / bestOffset };
+      }
+
+      function freqToWheelNote(freq) {
+        const entries = Object.entries(NOTE_FREQS);
+        let best = entries[0], minCents = Infinity;
+        entries.forEach(([name, f]) => {
+          let ratio = freq / f;
+          while (ratio < 0.707) ratio *= 2;
+          while (ratio > 1.414) ratio /= 2;
+          const cents = 1200 * Math.log2(ratio);
+          if (Math.abs(cents) < Math.abs(minCents)) { minCents = cents; best = [name, f]; }
+        });
+        return { note: best[0], cents: minCents };
+      }
+
+      function stopLiveMic() {
+        if (micRaf) cancelAnimationFrame(micRaf);
+        micRaf = null;
+        if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+        if (liveMicBtn && liveMicDot) {
+          liveMicBtn.setAttribute('aria-pressed', 'false');
+          liveMicBtn.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change';
+          liveMicDot.className = 'w-2 h-2 rounded-full bg-dark-outline inline-block';
+        }
+      }
+
+      if (liveMicBtn && liveMicDot) {
+        liveMicBtn.addEventListener('click', async () => {
+          if (liveMicBtn.getAttribute('aria-pressed') === 'true') {
+            stopLiveMic();
+            return;
+          }
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (liveMicLabel) liveMicLabel.textContent = 'No Mic';
+            setTimeout(() => { if (liveMicLabel) liveMicLabel.textContent = 'Live Mic'; }, 1800);
+            return;
+          }
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const ctx = getCtx();
+            const src = ctx.createMediaStreamSource(micStream);
+            micAnalyser = ctx.createAnalyser();
+            micAnalyser.fftSize = 2048;
+            src.connect(micAnalyser);
+            micBuf = new Float32Array(micAnalyser.fftSize);
+            liveMicBtn.setAttribute('aria-pressed', 'true');
+            liveMicBtn.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-dark-primary-container border border-dark-primary text-dark-on-primary-container font-label text-label-sm transition-colors duration-state-change';
+            liveMicDot.className = 'w-2 h-2 rounded-full bg-listening inline-block';
+
+            const tick = () => {
+              if (!micStream) return;
+              micAnalyser.getFloatTimeDomainData(micBuf);
+              const { db, freq } = detectPitch(micBuf, ctx.sampleRate);
+              if (micMeter) micMeter.style.width = Math.max(4, Math.min(100, Math.round((db + 65) * 1.6))) + '%';
+              if (freq > 75) {
+                const { note, cents } = freqToWheelNote(freq);
+                updatePitchBend(cents);
+                const now = performance.now();
+                const holdEl = document.getElementById('hold-ms-slider');
+                const minHold = holdEl ? parseFloat(holdEl.value) : 35;
+                if (note !== lastMicNote) {
+                  lastMicNote = note;
+                  micNoteStart = now;
+                } else if (now - micNoteStart >= minHold) {
+                  selectWheelNote(note, true, false, cents);
+                  micNoteStart = now + 220;
+                }
+              }
+              micRaf = requestAnimationFrame(tick);
+            };
+            micRaf = requestAnimationFrame(tick);
+          } catch (err) {
+            if (liveMicLabel) liveMicLabel.textContent = 'No Mic';
+            setTimeout(() => { if (liveMicLabel) liveMicLabel.textContent = 'Live Mic'; }, 1800);
+            stopLiveMic();
+          }
+        });
+      }
+
+      // Voice Pitch Demo Mode
+      const demoBtn = document.getElementById('demo-voice-toggle');
+      const demoDot = document.getElementById('demo-voice-dot');
+      let demoTimer = null;
+      let demoIdx = 0;
+      const demoNotes = ['A3', 'C4', 'E4', 'G4', 'E4', 'D4', 'C4', 'B3'];
+      if (demoBtn && demoDot) {
+        demoBtn.addEventListener('click', () => {
+          const running = demoBtn.getAttribute('aria-pressed') === 'true';
+          demoBtn.setAttribute('aria-pressed', String(!running));
+          if (!running) {
+            demoBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-primary-container border border-dark-primary text-dark-on-primary-container font-label text-label-sm transition-colors duration-state-change';
+            demoDot.className = 'w-2 h-2 rounded-full bg-listening inline-block';
+            selectWheelNote(demoNotes[demoIdx % demoNotes.length], true);
+            demoTimer = setInterval(() => {
+              demoIdx = (demoIdx + 1) % demoNotes.length;
+              selectWheelNote(demoNotes[demoIdx], true);
+            }, 650);
+          } else {
+            clearInterval(demoTimer);
+            demoTimer = null;
+            demoBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change';
+            demoDot.className = 'w-2 h-2 rounded-full bg-dark-outline inline-block';
+          }
+        });
+      }
+
+      // Interactive Quick Drum Pads
+      const quickPads = document.querySelectorAll('[data-quick-pad]');
+      quickPads.forEach((pad) => {
+        pad.addEventListener('click', () => {
+          const padName = pad.getAttribute('data-quick-pad');
+          playDrum(padName);
+          quickPads.forEach((other) => {
+            const isSelected = other === pad;
+            const icon = other.querySelector('.material-symbols-outlined');
+            other.className = isSelected
+              ? 'silicone-pad p-gutter-sm rounded-md bg-dark-primary-container text-dark-on-primary-container flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors duration-state-change'
+              : 'silicone-pad p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface flex flex-col items-center justify-center gap-1 min-h-[76px] transition-colors duration-state-change';
+            if (icon) {
+              icon.className = isSelected
+                ? 'material-symbols-outlined text-[20px]'
+                : 'material-symbols-outlined text-[20px] text-dark-primary';
+            }
+          });
+          if (centerNote) centerNote.textContent = padName;
+          if (micMeter) micMeter.style.width = '88%';
+          pulseExpressionRings();
+        });
+      });
+
+      // Interactive Chords Toggle
+      function setChordsState(on) {
+        if (!chordsToggle) return;
+        chordsToggle.setAttribute('aria-checked', String(on));
+        chordsToggle.className = on
+          ? 'relative inline-flex items-center w-9 h-5 rounded-full bg-dark-primary-container p-0.5'
+          : 'relative inline-flex items-center w-9 h-5 rounded-full bg-dark-surface-container-highest border border-dark-outline-variant p-0.5';
+        const thumb = chordsToggle.querySelector('span');
+        if (thumb) {
+          thumb.className = on
+            ? 'inline-block w-4 h-4 rounded-full bg-dark-on-primary-container translate-x-4'
+            : 'inline-block w-4 h-4 rounded-full bg-dark-on-surface-variant translate-x-0';
+        }
+      }
+      if (chordsToggle) {
+        chordsToggle.addEventListener('click', () => {
+          setChordsState(chordsToggle.getAttribute('aria-checked') !== 'true');
+        });
+      }
+
+      // Interactive Chord Triggers & Hold
+      const chordTriggers = document.querySelectorAll('[data-chord-trigger]');
+      const chordHoldBtn = document.getElementById('chord-hold-toggle');
+      chordTriggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const note = btn.getAttribute('data-chord-trigger');
+          const label = btn.getAttribute('data-chord-label');
+          chordTriggers.forEach((b) => {
+            const on = b === btn;
+            b.className = on
+              ? 'px-2 py-1 rounded bg-dark-primary-container border border-dark-primary text-dark-on-primary-container font-mono text-mono-sm transition-colors duration-state-change'
+              : 'px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface font-mono text-mono-sm transition-colors duration-state-change';
+          });
+          selectWheelNote(note, false);
+          if (centerNote && label) centerNote.textContent = label;
+          playSynthNote(note, false, true);
+        });
+      });
+      if (chordHoldBtn) {
+        chordHoldBtn.addEventListener('click', () => {
+          const on = chordHoldBtn.getAttribute('aria-pressed') === 'true';
+          chordHoldBtn.setAttribute('aria-pressed', String(!on));
+          chordHoldBtn.className = !on
+            ? 'px-2.5 py-1 rounded bg-dark-primary-container border border-dark-primary text-dark-on-primary-container font-label text-label-sm transition-colors duration-state-change'
+            : 'px-2.5 py-1 rounded bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-primary-container text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change';
+        });
+      }
+
+      // Audio-to-MIDI Ghost-Note & Artifact Rejection Controls
+      const gateSlider = document.getElementById('gate-slider');
+      const gateVal = document.getElementById('gate-val');
+      const holdMsSlider = document.getElementById('hold-ms-slider');
+      const holdMsVal = document.getElementById('hold-ms-val');
+      const ghostToggle = document.getElementById('ghost-filter-toggle');
+      const ghostDot = document.getElementById('ghost-filter-dot');
+      const ghostLabel = document.getElementById('ghost-filter-label');
+      if (gateSlider && gateVal) {
+        gateSlider.addEventListener('input', () => { gateVal.textContent = gateSlider.value + 'dB'; });
+      }
+      if (holdMsSlider && holdMsVal) {
+        holdMsSlider.addEventListener('input', () => { holdMsVal.textContent = holdMsSlider.value + 'ms'; });
+      }
+      if (ghostToggle && ghostDot && ghostLabel) {
+        ghostToggle.addEventListener('click', () => {
+          const on = ghostToggle.getAttribute('aria-pressed') === 'true';
+          ghostToggle.setAttribute('aria-pressed', String(!on));
+          ghostToggle.className = !on
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-primary-container border border-dark-primary text-dark-on-primary-container font-mono text-mono-sm transition-colors duration-state-change'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface-variant font-mono text-mono-sm transition-colors duration-state-change';
+          ghostDot.className = !on ? 'w-2 h-2 rounded-full bg-listening inline-block' : 'w-2 h-2 rounded-full bg-dark-outline inline-block';
+          ghostLabel.textContent = !on ? 'Ghost Filter: ON' : 'Ghost Filter: OFF';
+        });
+      }
+
+      // Cross-Screen Key & Scale Sync
+      try {
+        const savedKey = localStorage.getItem('melodify-key');
+        const savedScale = localStorage.getItem('melodify-scale');
+        if (keySelect && savedKey) keySelect.value = savedKey;
+        if (scaleSelect && savedScale) scaleSelect.value = savedScale;
+      } catch (e) {}
+      if (keySelect) keySelect.addEventListener('change', () => { try { localStorage.setItem('melodify-key', keySelect.value); } catch (e) {} });
+      if (scaleSelect) scaleSelect.addEventListener('change', () => { try { localStorage.setItem('melodify-scale', scaleSelect.value); } catch (e) {} });
+
+      // Preset Selector & A/B Compare Switch
+      const presetSelect = document.getElementById('preset-select');
+      const presetPrev = document.getElementById('preset-prev');
+      const presetNext = document.getElementById('preset-next');
+      const PRESET_MAP = {
+        'Default': { key: 'A', scale: 'Minor', chords: true, sound: 'Warm Pad' },
+        'Live Vocal Set 01': { key: 'A', scale: 'Minor', chords: true, sound: 'Warm Pad' },
+        'Beatbox Bass Kit': { key: 'D', scale: 'Pentatonic', chords: false, sound: '808 Sub' },
+        'Ambient Choir Pad': { key: 'C', scale: 'Major', chords: true, sound: 'Warm Pad' },
+        '808 Trap Vox': { key: 'E', scale: 'Blues', chords: false, sound: 'Analog Lead' }
+      };
+      function loadPreset(name) {
+        const p = PRESET_MAP[name];
+        if (!p) return;
+        if (keySelect) keySelect.value = p.key;
+        if (scaleSelect) scaleSelect.value = p.scale;
+        if (soundSelect) soundSelect.value = p.sound;
+        setChordsState(p.chords);
+      }
+      if (presetSelect) presetSelect.addEventListener('change', () => loadPreset(presetSelect.value));
+      function cyclePreset(dir) {
+        if (!presetSelect) return;
+        const n = presetSelect.options.length;
+        presetSelect.selectedIndex = (presetSelect.selectedIndex + dir + n) % n;
+        loadPreset(presetSelect.value);
+      }
+      const presetSaveBtn = document.getElementById('preset-save-btn');
+      try {
+        const customPresets = JSON.parse(localStorage.getItem('melodify-custom-presets') || '{}');
+        Object.entries(customPresets).forEach(([name, data]) => {
+          PRESET_MAP[name] = data;
+          if (presetSelect && !Array.from(presetSelect.options).some((o) => o.value === name)) {
+            const opt = document.createElement('option');
+            opt.value = name; opt.textContent = name;
+            presetSelect.appendChild(opt);
+          }
+        });
+      } catch (e) {}
+      if (presetSaveBtn && presetSelect) {
+        presetSaveBtn.addEventListener('click', () => {
+          const customCount = Object.keys(PRESET_MAP).filter((k) => k.startsWith('User Preset ')).length + 1;
+          const name = 'User Preset ' + String(customCount).padStart(2, '0');
+          const snap = {
+            key: keySelect ? keySelect.value : 'A',
+            scale: scaleSelect ? scaleSelect.value : 'Minor',
+            chords: chordsToggle ? chordsToggle.getAttribute('aria-checked') === 'true' : true,
+            sound: soundSelect ? soundSelect.value : 'Warm Pad'
+          };
+          PRESET_MAP[name] = snap;
+          const opt = document.createElement('option');
+          opt.value = name; opt.textContent = name;
+          presetSelect.appendChild(opt);
+          presetSelect.value = name;
+          try {
+            const saved = JSON.parse(localStorage.getItem('melodify-custom-presets') || '{}');
+            saved[name] = snap;
+            localStorage.setItem('melodify-custom-presets', JSON.stringify(saved));
+          } catch (e) {}
+        });
+      }
+      if (presetPrev) presetPrev.addEventListener('click', () => cyclePreset(-1));
+      if (presetNext) presetNext.addEventListener('click', () => cyclePreset(1));
+
+      const abButtons = document.querySelectorAll('[data-ab-btn]');
+      let activeSlot = 'A';
+      const slots = {
+        A: { key: 'A', scale: 'Minor', chords: true, sound: 'Warm Pad', skin: 'titanium' },
+        B: { key: 'C', scale: 'Major', chords: true, sound: 'Analog Lead', skin: 'silver' }
+      };
+      abButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-ab-btn');
+          if (target === activeSlot) return;
+          slots[activeSlot] = {
+            key: keySelect ? keySelect.value : 'A',
+            scale: scaleSelect ? scaleSelect.value : 'Minor',
+            chords: chordsToggle ? chordsToggle.getAttribute('aria-checked') === 'true' : true,
+            sound: soundSelect ? soundSelect.value : 'Warm Pad',
+            skin: skinSelect ? skinSelect.value : 'titanium'
+          };
+          activeSlot = target;
+          const s = slots[activeSlot];
+          if (keySelect) keySelect.value = s.key;
+          if (scaleSelect) scaleSelect.value = s.scale;
+          if (soundSelect) soundSelect.value = s.sound;
+          setChordsState(s.chords);
+          applySkin(s.skin);
+          abButtons.forEach((b) => {
+            const on = b.getAttribute('data-ab-btn') === activeSlot;
+            b.setAttribute('aria-pressed', String(on));
+            b.className = on
+              ? 'px-2 py-0.5 rounded-sm bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm'
+              : 'px-2 py-0.5 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface font-mono text-mono-sm';
+          });
+        });
+      });
+
+      const grip = document.getElementById('plugin-resize-grip');
+      const zoomSelect = document.getElementById('zoom-select');
+      function applyScale(s) {
+        const clamped = Math.max(0.75, Math.min(1.25, s));
+        if (chassis) chassis.style.transform = clamped === 1 ? '' : 'scale(' + clamped.toFixed(3) + ')';
+        if (grip) grip.setAttribute('aria-valuenow', String(Math.round(clamped * 100)));
+        if (zoomSelect) {
+          const nearest = ['0.75', '0.9', '1', '1.15', '1.25'].reduce((a, b) =>
+            Math.abs(parseFloat(b) - clamped) < Math.abs(parseFloat(a) - clamped) ? b : a
+          );
+          zoomSelect.value = nearest;
+        }
+        try { localStorage.setItem('melodify-zoom', String(clamped)); } catch (e) {}
+      }
+      try { const z = parseFloat(localStorage.getItem('melodify-zoom')); if (z && z !== 1) applyScale(z); } catch (e) {}
+      if (zoomSelect) zoomSelect.addEventListener('change', (e) => applyScale(parseFloat(e.target.value)));
+      if (grip && chassis) {
+        let resizing = false, startX = 0, startY = 0, startScale = 1;
+        grip.addEventListener('pointerdown', (e) => {
+          resizing = true; startX = e.clientX; startY = e.clientY;
+          startScale = parseFloat(localStorage.getItem('melodify-zoom') || '1') || 1;
+          grip.setPointerCapture(e.pointerId); e.preventDefault();
+        });
+        grip.addEventListener('pointermove', (e) => {
+          if (!resizing) return;
+          const delta = ((e.clientX - startX) + (e.clientY - startY)) / 900;
+          applyScale(startScale + delta);
+        });
+        grip.addEventListener('pointerup', (e) => { if (resizing) { resizing = false; grip.releasePointerCapture(e.pointerId); } });
+        grip.addEventListener('pointercancel', () => { resizing = false; });
+      }
+      // Plugin Host Integration Bridge (JUCE / iPlug2 / WebView)
+      function emitParam(id, value) {
+        window.dispatchEvent(new CustomEvent('melodify:param', { detail: { id, value } }));
+      }
+      if (keySelect) keySelect.addEventListener('change', () => emitParam('key', keySelect.value));
+      if (scaleSelect) scaleSelect.addEventListener('change', () => emitParam('scale', scaleSelect.value));
+      if (chordModeSelect) chordModeSelect.addEventListener('change', () => emitParam('chordMode', chordModeSelect.value));
+      if (soundSelect) soundSelect.addEventListener('change', () => emitParam('sound', soundSelect.value));
+      if (gateSlider) gateSlider.addEventListener('input', () => emitParam('gateDb', Number(gateSlider.value)));
+      if (holdMsSlider) holdMsSlider.addEventListener('input', () => emitParam('minHoldMs', Number(holdMsSlider.value)));
+      window.MelodifyBridge = {
+        setParam(id, value) {
+          if (id === 'key' && keySelect) keySelect.value = value;
+          else if (id === 'scale' && scaleSelect) scaleSelect.value = value;
+          else if (id === 'chordMode' && chordModeSelect) chordModeSelect.value = value;
+          else if (id === 'sound' && soundSelect) soundSelect.value = value;
+          else if (id === 'skin') applySkin(value);
+          else if (id === 'note') selectWheelNote(value, true);
+          else if (id === 'gateDb' && gateSlider && gateVal) { gateSlider.value = value; gateVal.textContent = value + 'dB'; }
+          else if (id === 'minHoldMs' && holdMsSlider && holdMsVal) { holdMsSlider.value = value; holdMsVal.textContent = value + 'ms'; }
+        }
+      };
+    })();
+  </script>
+
+
+</body></html>

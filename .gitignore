@@ -35,4 +35,4 @@ Makefile
 /Installers/Linux/Output/
 
 # Fetched by Tools/fetch_soundfont.py, not committed
-/NeuralNote/Assets/SoundFont/
+/Melodify/Assets/SoundFont/

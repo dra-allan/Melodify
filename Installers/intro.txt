@@ -1,4 +1,6 @@
-This installer lets you install Melodify in the following formats:
-- VST3
-- Audio Unit (AU, Mac only)
-- Standalone (Application)
+Melodify — Voice-to-MIDI Plugin
+Version 2.3.0
+
+Copyright (c) 2026 AUDYO MACHINE. All rights reserved.
+
+By installing, you agree to the End-User License Agreement (EULA).

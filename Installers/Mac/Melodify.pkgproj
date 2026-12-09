@@ -484,7 +484,7 @@
 				<key>FOLLOW_SYMBOLIC_LINKS</key>
 				<false/>
 				<key>IDENTIFIER</key>
-				<string>com.draudiopkg.MelodifyApp</string>
+				<string>com.audyomachine.melodify.standalone</string>
 				<key>LOCATION</key>
 				<integer>0</integer>
 				<key>NAME</key>
@@ -500,7 +500,7 @@
 				<key>USE_HFS+_COMPRESSION</key>
 				<false/>
 				<key>VERSION</key>
-				<string>2.2.1</string>
+				<string>2.3.0</string>
 			</dict>
 			<key>TYPE</key>
 			<integer>0</integer>
@@ -1052,7 +1052,7 @@
 				<key>FOLLOW_SYMBOLIC_LINKS</key>
 				<false/>
 				<key>IDENTIFIER</key>
-				<string>com.draudiopkg.MelodifyVST3</string>
+				<string>com.audyomachine.melodify.vst3</string>
 				<key>LOCATION</key>
 				<integer>0</integer>
 				<key>NAME</key>
@@ -1068,7 +1068,7 @@
 				<key>USE_HFS+_COMPRESSION</key>
 				<false/>
 				<key>VERSION</key>
-				<string>2.2.1</string>
+				<string>2.3.0</string>
 			</dict>
 			<key>TYPE</key>
 			<integer>0</integer>
@@ -1620,7 +1620,7 @@
 				<key>FOLLOW_SYMBOLIC_LINKS</key>
 				<false/>
 				<key>IDENTIFIER</key>
-				<string>com.draudiopkg.MelodifyAU</string>
+				<string>com.audyomachine.melodify.au</string>
 				<key>LOCATION</key>
 				<integer>0</integer>
 				<key>NAME</key>
@@ -1636,7 +1636,7 @@
 				<key>USE_HFS+_COMPRESSION</key>
 				<false/>
 				<key>VERSION</key>
-				<string>2.2.1</string>
+				<string>2.3.0</string>
 			</dict>
 			<key>TYPE</key>
 			<integer>0</integer>

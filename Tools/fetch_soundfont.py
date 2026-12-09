@@ -2,8 +2,8 @@
 """Fetches the sources of the soundfont the synth plays and builds it.
 
 Downloads two upstream General MIDI fonts and their licences into
-NeuralNote/Assets/SoundFont/, then runs make_soundfont.py to splice them into
-NeuralNote_GM.sf3, the file that is bundled. None of it is committed. CMake runs
+Melodify/Assets/SoundFont/, then runs make_soundfont.py to splice them into
+Melodify_GM.sf3, the file that is bundled. None of it is committed. CMake runs
 this at configure time, so a fresh clone still builds in one step; downloads are
 skipped for files already present with a matching digest.
 

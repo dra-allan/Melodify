@@ -1,0 +1,1103 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings &amp; Calibration — Melodify</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'listening': '#22C55E',
+        'muted': '#EF4444',
+        'warning': '#F59E0B',
+        'piano-white': '#EAECEF',
+        'piano-black': '#131418',
+        'dark-primary': '#CEBDFF',
+        'dark-on-primary': '#381385',
+        'dark-primary-container': '#A78BFA',
+        'dark-on-primary-container': '#240C58',
+        'dark-secondary': '#CDBFF0',
+        'dark-on-secondary': '#342A51',
+        'dark-secondary-container': '#4B4069',
+        'dark-on-secondary-container': '#BBAEDE',
+        'dark-tertiary': '#E5B84B',
+        'dark-on-tertiary': '#3A2B00',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E0F12',
+        'dark-on-background': '#EAECEF',
+        'dark-surface': '#15161A',
+        'dark-surface-dim': '#0E0F12',
+        'dark-surface-bright': '#383B42',
+        'dark-surface-container-lowest': '#111216',
+        'dark-surface-container-low': '#1D1E23',
+        'dark-surface-container': '#24262B',
+        'dark-surface-container-high': '#2E3138',
+        'dark-surface-container-highest': '#383B43',
+        'dark-on-surface': '#EAECEF',
+        'dark-surface-variant': '#454852',
+        'dark-on-surface-variant': '#B9BFC9',
+        'dark-outline': '#8A8F99',
+        'dark-outline-variant': '#464952',
+        'dark-inverse-surface': '#EAECEF',
+        'dark-inverse-on-surface': '#1D1E23',
+        'dark-inverse-primary': '#674BB5',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'meter-tick': '60ms',
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'meter-tick': '0ms',
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'meter-tick': 'linear',
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>/* Melodify Hardware Skins — 11 Curated Finishes with Tamed Glow & Crisp Dark Outlines */
+
+/* 1. Brushed Silver (Light) */
+.analog-chassis[data-skin="silver"] {
+  --skin-accent: #0284C7;
+  --skin-accent-bright: #0369A1;
+  --skin-oled-accent: #38BDF8;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #38BDF8;
+  --skin-glow-pct: 45%;
+  --skin-panel: #D7DCE4;
+  --skin-panel-low: #C6CCD6;
+  --skin-panel-lowest: #161920;
+  --skin-panel-high: #E7EBF2;
+  --skin-border: #9AA2B0;
+  --skin-text: #15181E;
+  --skin-text-muted: #454D5C;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(0,0,0,0.03) 1px, rgba(0,0,0,0.03) 2px), linear-gradient(180deg, #D0D5DE 0%, #A9B0BC 16%, #8C93A0 84%, #6D737F 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -3px 0 rgba(0,0,0,0.55), inset 8px 0 0 #B5BCC7, inset -8px 0 0 #B5BCC7, 0 28px 56px rgba(0,0,0,0.78);
+}
+
+/* 2. Warm Brass (No Glow) */
+.analog-chassis[data-skin="brass"] {
+  --skin-accent: #F59E0B;
+  --skin-accent-bright: #FBBF24;
+  --skin-oled-accent: #FBBF24;
+  --skin-on-accent: #291800;
+  --skin-glow-color: #F59E0B;
+  --skin-glow-pct: 0%;
+  --skin-panel: #2B2317;
+  --skin-panel-low: #211B11;
+  --skin-panel-lowest: #14100A;
+  --skin-panel-high: #382E1E;
+  --skin-border: #5E4D34;
+  --skin-text: #F7F0E4;
+  --skin-text-muted: #CBBDAA;
+  background-image: repeating-linear-gradient(0deg, rgba(255,230,170,0.025) 0px, rgba(255,230,170,0.025) 1px, rgba(0,0,0,0.035) 1px, rgba(0,0,0,0.035) 2px), linear-gradient(180deg, #6E5B3A 0%, #4E4028 14%, #3B301E 86%, #251E12 100%);
+  box-shadow: inset 0 2px 0 rgba(255,224,150,0.25), inset 0 -3px 0 rgba(0,0,0,0.72), inset 8px 0 0 #5C4B2F, inset -8px 0 0 #5C4B2F, 0 28px 56px rgba(0,0,0,0.8);
+}
+
+/* 3. Studio Pearl (Light) */
+.analog-chassis[data-skin="pearl"] {
+  --skin-accent: #7C3AED;
+  --skin-accent-bright: #6D28D9;
+  --skin-oled-accent: #A78BFA;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #A78BFA;
+  --skin-glow-pct: 45%;
+  --skin-panel: #ECEEF2;
+  --skin-panel-low: #DFE3EA;
+  --skin-panel-lowest: #16151C;
+  --skin-panel-high: #F7F8FA;
+  --skin-border: #B6BDC9;
+  --skin-text: #16181D;
+  --skin-text-muted: #4B5260;
+  background-image: linear-gradient(180deg, #F4F6F9 0%, #DCE0E8 16%, #C5CBD6 84%, #A2A9B8 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), inset 0 -3px 0 rgba(0,0,0,0.42), inset 8px 0 0 #E1E5EC, inset -8px 0 0 #E1E5EC, 0 28px 56px rgba(0,0,0,0.72);
+}
+
+/* 4. Gunmetal Steel (Reduced Glow) */
+.analog-chassis[data-skin="gunmetal"] {
+  --skin-accent: #0EA5E9;
+  --skin-accent-bright: #38BDF8;
+  --skin-oled-accent: #38BDF8;
+  --skin-on-accent: #082F49;
+  --skin-glow-color: #38BDF8;
+  --skin-glow-pct: 22%;
+  --skin-panel: #1E2733;
+  --skin-panel-low: #171E28;
+  --skin-panel-lowest: #0E131A;
+  --skin-panel-high: #283444;
+  --skin-border: #405269;
+  --skin-text: #EAF2FA;
+  --skin-text-muted: #B0C0D4;
+  background-image: linear-gradient(180deg, #39485C 0%, #263140 14%, #1B232E 86%, #11161D 100%);
+  box-shadow: inset 0 2px 0 rgba(190,220,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #2E3B4C, inset -8px 0 0 #2E3B4C, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 5. Military Olive (No Glow) */
+.analog-chassis[data-skin="olive"] {
+  --skin-accent: #84CC16;
+  --skin-accent-bright: #A3E635;
+  --skin-oled-accent: #A3E635;
+  --skin-on-accent: #1A2E05;
+  --skin-glow-color: #A3E635;
+  --skin-glow-pct: 0%;
+  --skin-panel: #23261B;
+  --skin-panel-low: #1B1D14;
+  --skin-panel-lowest: #11130D;
+  --skin-panel-high: #2E3223;
+  --skin-border: #4B523B;
+  --skin-text: #F0F4E8;
+  --skin-text-muted: #BCC4AC;
+  background-image: linear-gradient(180deg, #424733 0%, #2E3224 14%, #21241A 86%, #141610 100%);
+  box-shadow: inset 0 2px 0 rgba(220,235,180,0.18), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #363B2A, inset -8px 0 0 #363B2A, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 6. Carbon Graphite (No Glow) */
+.analog-chassis[data-skin="graphite"] {
+  --skin-accent: #EAB308;
+  --skin-accent-bright: #FACC15;
+  --skin-oled-accent: #FACC15;
+  --skin-on-accent: #271F00;
+  --skin-glow-color: #FACC15;
+  --skin-glow-pct: 0%;
+  --skin-panel: #1F2024;
+  --skin-panel-low: #17181B;
+  --skin-panel-lowest: #0F1012;
+  --skin-panel-high: #2A2C31;
+  --skin-border: #44474F;
+  --skin-text: #F2F3F5;
+  --skin-text-muted: #B6BAC2;
+  background-image: linear-gradient(180deg, #34363C 0%, #222428 14%, #18191C 86%, #0E0F11 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.15), inset 0 -3px 0 rgba(0,0,0,0.78), inset 8px 0 0 #282A2F, inset -8px 0 0 #282A2F, 0 28px 56px rgba(0,0,0,0.84);
+}
+
+/* 7. Arctic Frost (Light) */
+.analog-chassis[data-skin="arctic"] {
+  --skin-accent: #0891B2;
+  --skin-accent-bright: #0E7490;
+  --skin-oled-accent: #22D3EE;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #22D3EE;
+  --skin-glow-pct: 45%;
+  --skin-panel: #D8E4EC;
+  --skin-panel-low: #C6D5DF;
+  --skin-panel-lowest: #101920;
+  --skin-panel-high: #E8F0F5;
+  --skin-border: #96AAB8;
+  --skin-text: #101A21;
+  --skin-text-muted: #3F5261;
+  background-image: linear-gradient(180deg, #DCE8F0 0%, #B8CBD8 16%, #99B0C0 84%, #768FA0 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.7), inset 0 -3px 0 rgba(0,0,0,0.5), inset 8px 0 0 #C4D4DF, inset -8px 0 0 #C4D4DF, 0 28px 56px rgba(0,0,0,0.76);
+}
+
+/* 8. Desert Sandstone (Light) */
+.analog-chassis[data-skin="sandstone"] {
+  --skin-accent: #C2410C;
+  --skin-accent-bright: #9A3412;
+  --skin-oled-accent: #FB923C;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #FB923C;
+  --skin-glow-pct: 45%;
+  --skin-panel: #DFD5C7;
+  --skin-panel-low: #CFC3B2;
+  --skin-panel-lowest: #1A1510;
+  --skin-panel-high: #ECE4D8;
+  --skin-border: #A69885;
+  --skin-text: #1E1812;
+  --skin-text-muted: #544739;
+  background-image: linear-gradient(180deg, #E2D8C9 0%, #C4B6A3 16%, #A69783 84%, #827564 100%);
+  box-shadow: inset 0 2px 0 rgba(255,248,235,0.6), inset 0 -3px 0 rgba(0,0,0,0.52), inset 8px 0 0 #CCC0AE, inset -8px 0 0 #CCC0AE, 0 28px 56px rgba(0,0,0,0.76);
+}
+
+/* 9. Deep Plum (Reduced Glow) */
+.analog-chassis[data-skin="plum"] {
+  --skin-accent: #D946EF;
+  --skin-accent-bright: #E879F9;
+  --skin-oled-accent: #E879F9;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #E879F9;
+  --skin-glow-pct: 22%;
+  --skin-panel: #25192D;
+  --skin-panel-low: #1C1322;
+  --skin-panel-lowest: #110B15;
+  --skin-panel-high: #33223E;
+  --skin-border: #553B66;
+  --skin-text: #F7EEFC;
+  --skin-text-muted: #CAB6D6;
+  background-image: linear-gradient(180deg, #493159 0%, #31213C 14%, #211629 86%, #130C18 100%);
+  box-shadow: inset 0 2px 0 rgba(235,190,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #3C284A, inset -8px 0 0 #3C284A, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 10. Sunset Amber */
+.analog-chassis[data-skin="sunset"] {
+  --skin-accent: #F97316;
+  --skin-accent-bright: #FB923C;
+  --skin-oled-accent: #FB923C;
+  --skin-on-accent: #FFFFFF;
+  --skin-glow-color: #FB923C;
+  --skin-glow-pct: 45%;
+  --skin-panel: #291E19;
+  --skin-panel-low: #1F1612;
+  --skin-panel-lowest: #130D0B;
+  --skin-panel-high: #382821;
+  --skin-border: #5E4337;
+  --skin-text: #FCF2ED;
+  --skin-text-muted: #D4BEB4;
+  background-image: linear-gradient(180deg, #4D362B 0%, #34241D 14%, #241914 86%, #140E0B 100%);
+  box-shadow: inset 0 2px 0 rgba(255,195,160,0.22), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #3F2C23, inset -8px 0 0 #3F2C23, 0 28px 56px rgba(0,0,0,0.82);
+}
+
+/* 11. Default Titanium (No Glow — Clean Black Hardware) */
+.analog-chassis {
+  --skin-accent: #A78BFA;
+  --skin-accent-bright: #CEBDFF;
+  --skin-oled-accent: #CEBDFF;
+  --skin-on-accent: #381385;
+  --skin-glow-color: #A78BFA;
+  --skin-glow-pct: 0%;
+  --skin-panel: #24262B;
+  --skin-panel-low: #1D1E23;
+  --skin-panel-lowest: #0E0F14;
+  --skin-panel-high: #2E3138;
+  --skin-border: #3E424D;
+  --skin-text: #EAECEF;
+  --skin-text-muted: #B0B5C0;
+  transform-origin: top center;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-image 250ms ease, box-shadow 250ms ease;
+}
+
+.analog-chassis[data-skin] header,
+.analog-chassis[data-skin] footer,
+.analog-chassis[data-skin] .bg-dark-surface-container {
+  background-color: var(--skin-panel) !important;
+}
+
+.analog-chassis[data-skin] .bg-dark-surface-container-low {
+  background-color: var(--skin-panel-low) !important;
+}
+
+/* Display Screens: Crisp Black Bezel Outline + Tamed Skin Backlight */
+.analog-chassis .bg-dark-surface-container-lowest,
+.analog-chassis section[aria-label="Pitch and Scale Wheel"] {
+  background-color: color-mix(in srgb, var(--skin-accent) 9%, #0D0E14) !important;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--skin-oled-accent) calc(var(--skin-glow-pct) * 0.34), transparent) 0%, transparent 66%) !important;
+  border: 1.5px solid #07080B !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--skin-oled-accent) 32%, #1C1E26),
+    inset 0 0 28px color-mix(in srgb, var(--skin-oled-accent) calc(var(--skin-glow-pct) * 0.45), transparent),
+    0 0 14px color-mix(in srgb, var(--skin-glow-color) calc(var(--skin-glow-pct) * 0.42), transparent) !important;
+}
+
+/* Pitch Wheel & Scale Wheel SVG Tracks */
+.analog-chassis svg[role="img"] circle[r="126"] {
+  fill: color-mix(in srgb, var(--skin-accent) 10%, #0F1016) !important;
+  stroke: #07080B !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--skin-glow-color) calc(var(--skin-glow-pct) * 0.65), transparent));
+}
+
+.analog-chassis[data-skin] .bg-dark-surface-container-high {
+  background-color: var(--skin-panel-high) !important;
+}
+
+.analog-chassis[data-skin] .border-dark-outline-variant {
+  border-color: var(--skin-border) !important;
+}
+
+/* Active Controls with Crisp Black Defining Outline + Tamed Glow */
+.analog-chassis .bg-dark-primary-container {
+  outline: 1.5px solid #07080B;
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.analog-chassis[data-skin] .bg-dark-primary-container {
+  background-color: var(--skin-accent) !important;
+  color: var(--skin-on-accent) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-on-primary-container {
+  color: var(--skin-on-accent) !important;
+}
+
+.analog-chassis[data-skin] .border-dark-primary-container {
+  border-color: var(--skin-accent) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-primary {
+  color: var(--skin-accent-bright) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-on-surface {
+  color: var(--skin-text) !important;
+}
+
+.analog-chassis[data-skin] .text-dark-on-surface-variant,
+.analog-chassis[data-skin] .text-dark-outline {
+  color: var(--skin-text-muted) !important;
+}
+
+.analog-chassis[data-skin] select,
+.analog-chassis[data-skin] input[type="text"] {
+  background-color: var(--skin-panel-high) !important;
+  color: var(--skin-text) !important;
+  border-color: var(--skin-border) !important;
+}
+
+.analog-chassis[data-skin] select option {
+  background-color: var(--skin-panel-high);
+  color: var(--skin-text);
+}
+
+/* Keep Dark Display Wells, Preset OLED & Pitch Wheel High-Contrast on Light Skins */
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest select,
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest select option,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest select option,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest select option,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest select option {
+  background-color: #161820 !important;
+  color: #F3F5F9 !important;
+  border-color: #07080B !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-on-surface,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface {
+  color: #EAECEF !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-on-surface-variant,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-outline,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .text-dark-on-surface-variant {
+  color: #B9BFC9 !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .text-dark-primary,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .text-dark-primary {
+  color: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis[data-skin="silver"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="pearl"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="arctic"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="sandstone"] .bg-dark-surface-container-lowest .bg-dark-surface-container-high,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] select,
+.analog-chassis[data-skin="silver"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high,
+.analog-chassis[data-skin="pearl"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high,
+.analog-chassis[data-skin="arctic"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high,
+.analog-chassis[data-skin="sandstone"] section[aria-label="Pitch and Scale Wheel"] .bg-dark-surface-container-high {
+  background-color: #161820 !important;
+  color: #EAECEF !important;
+  border-color: #07080B !important;
+}
+
+/* Tamed Glow + Crisp Black Outlines on Buttons, Switches, Sliders, Knobs & Wheels */
+.analog-chassis[data-skin] .led-glow-lavender {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+  stroke: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis .silicone-pad,
+.analog-chassis button {
+  outline: 1px solid #07080B;
+}
+
+.analog-chassis .silicone-pad:hover,
+.analog-chassis button:hover {
+  box-shadow: 0 0 9px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent);
+}
+
+.analog-chassis button[role="switch"][aria-checked="true"] {
+  outline: 1.5px solid #07080B;
+  box-shadow: 0 0 9px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent) !important;
+}
+
+.analog-chassis button[role="switch"][aria-checked="false"] {
+  background-color: #0B0C10 !important;
+  border-color: #07080B !important;
+}
+
+.analog-chassis input[type="range"]::-webkit-slider-runnable-track {
+  background: #0A0B0F !important;
+  border: 1px solid #040507;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.analog-chassis input[type="range"]::-webkit-slider-thumb {
+  border: 1.5px solid #07080B !important;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice:hover {
+  filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice.is-active {
+  filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice.is-active path {
+  fill: var(--skin-accent) !important;
+  stroke: #07080B !important;
+}
+
+.analog-chassis[data-skin] .wheel-slice.is-active text {
+  fill: var(--skin-on-accent) !important;
+}
+
+.analog-chassis[data-skin] #wheel-center-note,
+.analog-chassis[data-skin] #scale-wheel-title {
+  fill: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis[data-skin] .scale-wedge.is-root {
+  fill: var(--skin-accent) !important;
+  stroke: #07080B !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent)) !important;
+}
+
+.analog-chassis[data-skin] .scale-wedge.is-in-scale {
+  fill: color-mix(in srgb, var(--skin-accent) 30%, #181620) !important;
+  stroke: #07080B !important;
+}
+
+.analog-chassis[data-skin] .scale-wedge-label.is-root {
+  fill: var(--skin-on-accent) !important;
+}
+
+.analog-chassis .cc-arc,
+.analog-chassis .cc-pointer {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--skin-glow-color) var(--skin-glow-pct), transparent));
+}
+
+.analog-chassis[data-skin] .cc-arc,
+.analog-chassis[data-skin] .cc-pointer {
+  stroke: var(--skin-oled-accent) !important;
+}
+
+.analog-chassis[data-skin] input[type="range"] {
+  accent-color: var(--skin-accent);
+}
+
+/* Professional Hardware Corner Resize Grip */
+.plugin-resize-grip {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  z-index: 30;
+  opacity: 0.72;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 2px,
+    var(--skin-oled-accent) 2px,
+    var(--skin-oled-accent) 3.5px
+  );
+  border-bottom-right-radius: 6px;
+}
+.plugin-resize-grip:hover {
+  opacity: 1;
+}
+
+/* Animated Orbital Wheel Rings */
+@keyframes wheel-orbit-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes wheel-orbit-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes wheel-hub-beat {
+  0% { stroke-opacity: 0.95; transform: scale(1); }
+  50% { stroke-opacity: 0.45; transform: scale(1.12); }
+  100% { stroke-opacity: 0.75; transform: scale(1); }
+}
+.wheel-ring-cw {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-oled-accent);
+  animation: wheel-orbit-cw 22s linear infinite;
+}
+.wheel-ring-ccw {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-accent);
+  animation: wheel-orbit-ccw 16s linear infinite;
+}
+.wheel-ring-ticks {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-oled-accent);
+  animation: wheel-orbit-cw 48s linear infinite;
+}
+.wheel-outer-track {
+  transform-origin: 140px 140px;
+  animation: wheel-orbit-cw 64s linear infinite;
+}
+.wheel-hub-pulse {
+  transform-origin: 140px 140px;
+  stroke: var(--skin-oled-accent);
+  transition: transform 180ms ease, stroke-opacity 180ms ease;
+}
+.wheel-hub-pulse.is-beating {
+  animation: wheel-hub-beat 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Studio Key-Light Cast & Physical Cast Shadows on Hardware Surfaces */
+.analog-chassis {
+  position: relative;
+}
+.analog-chassis::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  background: linear-gradient(
+    126deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.015) 28%,
+    transparent 52%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  border-radius: inherit;
+}
+
+.analog-chassis main > section {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.42),
+    0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+.analog-chassis .silicone-pad {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
+    0 4px 8px rgba(0, 0, 0, 0.48);
+}
+
+.analog-chassis .silicone-pad:active {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.75),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Subtle OLED Glass Sheen on Display Screens */
+.analog-chassis section[aria-label="Pitch and Scale Wheel"] {
+  position: relative;
+  overflow: hidden;
+}
+.analog-chassis section[aria-label="Pitch and Scale Wheel"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.055) 0%, transparent 36%);
+}
+
+/* Outward Concentric Wavy Ripples Radiating from the Wheel (subtle, bounded) */
+@keyframes wheel-outward-wave-1 {
+  0% {
+    transform: scale(0.96) rotate(0deg);
+    stroke-opacity: 0.44;
+    stroke-width: 1.6;
+  }
+  70% {
+    stroke-opacity: 0.20;
+  }
+  100% {
+    transform: scale(1.36) rotate(14deg);
+    stroke-opacity: 0.12;
+    stroke-width: 0.9;
+  }
+}
+@keyframes wheel-outward-wave-2 {
+  0% {
+    transform: scale(0.98) rotate(0deg);
+    stroke-opacity: 0.34;
+    stroke-width: 1.4;
+  }
+  70% {
+    stroke-opacity: 0.15;
+  }
+  100% {
+    transform: scale(1.48) rotate(-16deg);
+    stroke-opacity: 0.08;
+    stroke-width: 0.8;
+  }
+}
+@keyframes wheel-outward-wave-3 {
+  0% {
+    transform: scale(1.0) rotate(0deg);
+    stroke-opacity: 0.24;
+    stroke-width: 1.2;
+  }
+  70% {
+    stroke-opacity: 0.10;
+  }
+  100% {
+    transform: scale(1.60) rotate(18deg);
+    stroke-opacity: 0.05;
+    stroke-width: 0.7;
+  }
+}
+.wheel-outward-ripple {
+  transform-origin: 180px 180px;
+  fill: none;
+  stroke: var(--skin-oled-accent);
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--skin-oled-accent) 20%, transparent));
+}
+.wheel-outward-ripple-1 {
+  transform: scale(1.12);
+  stroke-opacity: 0.14;
+  stroke-width: 1.1;
+}
+.wheel-outward-ripple-2 {
+  stroke: var(--skin-accent);
+  transform: scale(1.24) rotate(-8deg);
+  stroke-opacity: 0.10;
+  stroke-width: 1.0;
+}
+.wheel-outward-ripple-3 {
+  transform: scale(1.36) rotate(10deg);
+  stroke-opacity: 0.06;
+  stroke-width: 0.9;
+}
+.wheel-outward-ripple-1.is-rippling {
+  animation: wheel-outward-wave-1 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.wheel-outward-ripple-2.is-rippling {
+  animation: wheel-outward-wave-2 980ms cubic-bezier(0.16, 1, 0.3, 1) 100ms forwards;
+}
+.wheel-outward-ripple-3.is-rippling {
+  animation: wheel-outward-wave-3 1140ms cubic-bezier(0.16, 1, 0.3, 1) 200ms forwards;
+}
+</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .analog-chassis {
+      background-color: #1F2126;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 1px, rgba(0, 0, 0, 0.03) 1px, rgba(0, 0, 0, 0.03) 2px),
+        linear-gradient(180deg, #33353C 0%, #24262B 12%, #1D1E23 88%, #131418 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.75),
+        inset 8px 0 0 #282A30,
+        inset -8px 0 0 #282A30,
+        inset 9px 0 0 rgba(0, 0, 0, 0.48),
+        inset -9px 0 0 rgba(0, 0, 0, 0.48),
+        0 28px 56px rgba(0, 0, 0, 0.8);
+    }
+    .analog-chassis[data-skin="silver"] {
+      background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(0,0,0,0.03) 1px, rgba(0,0,0,0.03) 2px), linear-gradient(180deg, #D0D5DE 0%, #A9B0BC 16%, #8C93A0 84%, #6D737F 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -3px 0 rgba(0,0,0,0.55), inset 8px 0 0 #B5BCC7, inset -8px 0 0 #B5BCC7, 0 28px 56px rgba(0,0,0,0.78);
+    }
+    .analog-chassis[data-skin="brass"] {
+      background-image: repeating-linear-gradient(0deg, rgba(255,230,170,0.025) 0px, rgba(255,230,170,0.025) 1px, rgba(0,0,0,0.035) 1px, rgba(0,0,0,0.035) 2px), linear-gradient(180deg, #6E5B3A 0%, #4E4028 14%, #3B301E 86%, #251E12 100%);
+      box-shadow: inset 0 2px 0 rgba(255,224,150,0.25), inset 0 -3px 0 rgba(0,0,0,0.72), inset 8px 0 0 #5C4B2F, inset -8px 0 0 #5C4B2F, 0 28px 56px rgba(0,0,0,0.8);
+    }
+    .analog-chassis[data-skin="cobalt"] {
+      background-image: repeating-linear-gradient(0deg, rgba(180,210,255,0.02) 0px, rgba(180,210,255,0.02) 1px, rgba(0,0,0,0.03) 1px, rgba(0,0,0,0.03) 2px), linear-gradient(180deg, #2D3D5C 0%, #1F2B42 14%, #172033 86%, #0F1522 100%);
+      box-shadow: inset 0 2px 0 rgba(180,210,255,0.2), inset 0 -3px 0 rgba(0,0,0,0.75), inset 8px 0 0 #25334D, inset -8px 0 0 #25334D, 0 28px 56px rgba(0,0,0,0.82);
+    }
+    .analog-screw {
+      background: radial-gradient(circle at 32% 32%, #8A93A6 0%, #383E4A 58%, #16181D 100%);
+      box-shadow:
+        0 0 0 1.5px #14161A,
+        inset 0 1px 1px rgba(255, 255, 255, 0.35),
+        0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+    .analog-screw::after {
+      content: "";
+      position: absolute;
+      inset: 42% 14%;
+      background: #14161A;
+      border-radius: 1px;
+      transform: rotate(-32deg);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+
+  <div class="min-h-[1024px] w-full flex items-center justify-center p-gutter-lg lg:p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="analog-chassis relative w-full max-w-[1040px] rounded-lg border border-dark-outline-variant overflow-hidden flex flex-col">
+      <span aria-hidden="true" class="analog-screw absolute top-2.5 left-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <span aria-hidden="true" class="analog-screw absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <span aria-hidden="true" class="analog-screw absolute bottom-2.5 left-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <span aria-hidden="true" class="analog-screw absolute bottom-2.5 right-2.5 w-2.5 h-2.5 rounded-full z-10 pointer-events-none"></span>
+      <div id="plugin-resize-grip" class="plugin-resize-grip" role="slider" aria-label="Resize plugin" aria-valuemin="75" aria-valuemax="125" aria-valuenow="100" tabindex="0"></div>
+
+      <!-- UNIFIED HARDWARE-PLUGIN HEADER -->
+      <header class="bg-dark-surface-container border-b border-dark-outline-variant flex flex-col">
+        <div class="px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-8 h-8 rounded bg-dark-primary-container flex items-center justify-center text-dark-on-primary-container">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">graphic_eq</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">Melodify</h1>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant uppercase">AUDYO MACHINE</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-dark-surface-container-lowest border border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[16px] text-dark-outline" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Live Vocal Set 01</span>
+            <span class="material-symbols-outlined text-[16px] text-dark-outline" aria-hidden="true">chevron_left</span>
+            <span class="material-symbols-outlined text-[16px] text-dark-outline" aria-hidden="true">chevron_right</span>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="mono-sm" class="hidden sm:inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface-variant">AUDYO USB</span>
+            <div class="inline-flex items-center gap-gutter-sm px-gutter-md py-1 rounded-full bg-dark-surface-container-high border border-dark-outline-variant">
+              <span class="w-2.5 h-2.5 rounded-full bg-listening inline-block"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface lowercase">listening</span>
+            </div>
+          </div>
+        </div>
+
+        <nav aria-label="Plugin sections" class="px-gutter-lg pt-gutter-xs pb-gutter-sm flex items-center gap-gutter-xs border-t border-dark-outline-variant/60">
+          <a href="../melodify-main/MelodifyMain.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">Play</a>
+          <a href="../triggers-library/TriggersLibrary.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">Triggers</a>
+          <a href="../scale-tuning/ScaleTuningManager.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">Scale &amp; Key</a>
+          <a href="../midi-matrix/MidiMappingMatrix.html" class="px-gutter-md py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-sm transition-colors duration-state-change">MIDI Matrix</a>
+          <a href="../calibration-wizard/CalibrationWizard.html" aria-current="page" class="px-gutter-md py-1.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm">Settings</a>
+        </nav>
+
+        <div class="w-full h-1.5 bg-dark-surface-container-lowest relative overflow-hidden" role="meter" aria-label="Mic input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">
+          <div class="h-full w-[60%] bg-dark-primary-container"></div>
+          <div class="absolute top-0 right-[12%] w-0.5 h-full bg-listening"></div>
+        </div>
+      </header>
+
+      <!-- SETTINGS & CALIBRATION WIZARD CONTENT -->
+      <main class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md p-gutter-lg">
+
+        <!-- LEFT: AUDIO DEVICE SETTINGS -->
+        <section aria-label="Audio Device Settings" class="lg:col-span-5 rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface">Audio Device Settings</h2>
+
+            <label class="flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Driver Type</span>
+              <select class="w-full min-h-10 px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-body text-body-md">
+                <option selected>CoreAudio</option>
+                <option>ASIO</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Input Device</span>
+              <select class="w-full min-h-10 px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-body text-body-md">
+                <option selected>AUDYO USB Mic</option>
+                <option>Built-in Microphone</option>
+              </select>
+            </label>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <label class="flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Sample Rate</span>
+                <select class="w-full min-h-10 px-gutter-sm py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-mono-sm">
+                  <option>44100 Hz</option>
+                  <option selected>48000 Hz</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Buffer Size</span>
+                <select class="w-full min-h-10 px-gutter-sm py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-mono-sm">
+                  <option selected>64</option>
+                  <option>128</option>
+                  <option>256</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Hardware Skin</span>
+              <select id="skin-select" class="w-full min-h-10 px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-body text-body-md">
+                <option value="titanium" selected>Anodized Titanium</option>
+                <option value="silver">Brushed Silver</option>
+                <option value="brass">Warm Brass</option>
+                <option value="pearl">Studio Pearl</option>
+                <option value="gunmetal">Gunmetal Steel</option>
+                <option value="olive">Military Olive</option>
+                <option value="graphite">Carbon Graphite</option>
+                <option value="arctic">Arctic Frost</option>
+                <option value="sandstone">Desert Sandstone</option>
+                <option value="plum">Deep Plum</option>
+                <option value="sunset">Sunset Amber</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="p-gutter-sm rounded bg-dark-surface-container-lowest border border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Virtual MIDI Port</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-listening">ENABLED</span>
+          </div>
+        </section>
+
+        <!-- RIGHT: 3-STEP VOICE CALIBRATION WIZARD -->
+        <section aria-label="Voice Calibration Wizard" class="lg:col-span-7 rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface">Voice Calibration Wizard</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-primary">3-STEP SETUP</span>
+          </div>
+
+          <!-- Big Step Progress Indicator -->
+          <nav aria-label="Calibration steps" class="grid grid-cols-3 gap-gutter-sm">
+            <button type="button" data-step-tab="1" class="p-gutter-sm rounded-md bg-dark-surface-container-high border border-dark-primary-container flex items-center gap-gutter-sm text-left">
+              <span data-design-text-token="mono-md" class="w-7 h-7 rounded-full bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-md flex items-center justify-center shrink-0">1</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-primary">Gain Stage</span>
+            </button>
+            <button type="button" data-step-tab="2" class="p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex items-center gap-gutter-sm text-left">
+              <span data-design-text-token="mono-md" class="w-7 h-7 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant font-mono text-mono-md flex items-center justify-center shrink-0">2</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Pitch Range</span>
+            </button>
+            <button type="button" data-step-tab="3" class="p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex items-center gap-gutter-sm text-left">
+              <span data-design-text-token="mono-md" class="w-7 h-7 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant font-mono text-mono-md flex items-center justify-center shrink-0">3</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Noise Floor</span>
+            </button>
+          </nav>
+
+          <!-- Step 1: Gain Staging -->
+          <div id="step-1" class="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Sing at normal volume</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Keep your vocal peak inside the green target zone.</p>
+              </div>
+              <span data-design-text-token="headline-md" class="font-mono text-headline-md text-listening tabular-nums">-11.4 dB</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-9 w-full rounded bg-dark-surface-container border border-dark-outline-variant relative overflow-hidden flex items-center">
+                <div class="absolute top-0 bottom-0 left-[55%] w-[27%] bg-listening/20 border-x border-listening"></div>
+                <div class="absolute top-0 bottom-0 right-0 w-[10%] bg-muted/20 border-l border-muted"></div>
+                <div class="h-5 mx-1 w-[68%] rounded-sm bg-dark-primary-container"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-outline">-48 dB</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-listening">TARGET (-18 to -6 dB)</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-red-400">CLIP 0 dB</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Vocal Range -->
+          <div id="step-2" class="hidden rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div>
+              <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Sing your lowest → highest note</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Hold each extreme for one second to lock your range.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="p-gutter-md rounded bg-dark-surface-container border border-dark-primary-container flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-primary">Lowest Note</span>
+                <span data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-dark-on-surface tabular-nums">E2</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">82.4 Hz</span>
+              </div>
+              <div class="p-gutter-md rounded bg-dark-surface-container border border-dark-primary-container flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-primary">Highest Note</span>
+                <span data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-dark-on-surface tabular-nums">A5</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">880.0 Hz</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Noise Floor -->
+          <div id="step-3" class="hidden rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Stay quiet</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Capturing room ambient noise floor for gate threshold.</p>
+              </div>
+              <span data-design-text-token="headline-md" class="font-mono text-headline-md text-dark-primary tabular-nums">-54.2 dB</span>
+            </div>
+            <div class="h-3 w-full rounded-full bg-dark-surface-container overflow-hidden">
+              <div class="h-full w-[76%] bg-dark-primary-container rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- Wizard Footer -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <button id="wizard-back" type="button" disabled class="inline-flex items-center justify-center min-h-[40px] px-gutter-lg py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-low text-dark-outline font-label text-label-lg cursor-not-allowed">
+              <span data-design-text-token="label-lg">Back</span>
+            </button>
+            <button id="wizard-next" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[40px] px-gutter-xl py-gutter-xs rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg hover:bg-dark-primary transition-colors duration-state-change">
+              <span id="wizard-next-label" data-design-text-token="label-lg">Next: Pitch Range</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const chassis = document.querySelector('.analog-chassis');
+      const skinSelect = document.getElementById('skin-select');
+      function applySkin(skin) {
+        if (!chassis) return;
+        const val = skin || 'titanium';
+        if (val === 'titanium') chassis.removeAttribute('data-skin');
+        else chassis.setAttribute('data-skin', val);
+        if (skinSelect) skinSelect.value = val;
+        try { localStorage.setItem('melodify-skin', val); } catch (e) {}
+      }
+      try { applySkin(localStorage.getItem('melodify-skin') || 'titanium'); } catch (e) {}
+      if (skinSelect) skinSelect.addEventListener('change', (e) => applySkin(e.target.value));
+
+      let currentStep = 1;
+      const tabs = document.querySelectorAll('[data-step-tab]');
+      const backBtn = document.getElementById('wizard-back');
+      const nextBtn = document.getElementById('wizard-next');
+      const nextLabel = document.getElementById('wizard-next-label');
+
+      function setStep(step) {
+        currentStep = step;
+        [1, 2, 3].forEach((n) => {
+          const panel = document.getElementById('step-' + n);
+          if (panel) panel.classList.toggle('hidden', n !== step);
+        });
+        tabs.forEach((tab) => {
+          const n = Number(tab.getAttribute('data-step-tab'));
+          const active = n === step;
+          tab.className = active
+            ? 'p-gutter-sm rounded-md bg-dark-surface-container-high border border-dark-primary-container flex items-center gap-gutter-sm text-left'
+            : 'p-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant flex items-center gap-gutter-sm text-left';
+        });
+        if (backBtn) {
+          backBtn.disabled = step === 1;
+          backBtn.className = step === 1
+            ? 'inline-flex items-center justify-center min-h-[40px] px-gutter-lg py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-low text-dark-outline font-label text-label-lg cursor-not-allowed'
+            : 'inline-flex items-center justify-center min-h-[40px] px-gutter-lg py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-high text-dark-on-surface font-label text-label-lg hover:border-dark-primary-container cursor-pointer';
+        }
+        if (nextLabel) {
+          nextLabel.textContent = step === 1 ? 'Next: Pitch Range' : step === 2 ? 'Next: Noise Floor' : 'Finish Calibration';
+        }
+      }
+
+      tabs.forEach((tab) => tab.addEventListener('click', () => setStep(Number(tab.getAttribute('data-step-tab')))));
+      if (backBtn) backBtn.addEventListener('click', () => { if (currentStep > 1) setStep(currentStep - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', () => { if (currentStep < 3) setStep(currentStep + 1); });
+
+      const grip = document.getElementById('plugin-resize-grip');
+      function applyScale(s) {
+        const clamped = Math.max(0.75, Math.min(1.25, s));
+        if (chassis) chassis.style.transform = clamped === 1 ? '' : 'scale(' + clamped.toFixed(3) + ')';
+        if (grip) grip.setAttribute('aria-valuenow', String(Math.round(clamped * 100)));
+        try { localStorage.setItem('melodify-zoom', String(clamped)); } catch (e) {}
+      }
+      try { const z = parseFloat(localStorage.getItem('melodify-zoom')); if (z && z !== 1) applyScale(z); } catch (e) {}
+      if (grip && chassis) {
+        let resizing = false, startX = 0, startY = 0, startScale = 1;
+        grip.addEventListener('pointerdown', (e) => {
+          resizing = true; startX = e.clientX; startY = e.clientY;
+          startScale = parseFloat(localStorage.getItem('melodify-zoom') || '1') || 1;
+          grip.setPointerCapture(e.pointerId); e.preventDefault();
+        });
+        grip.addEventListener('pointermove', (e) => {
+          if (!resizing) return;
+          const delta = ((e.clientX - startX) + (e.clientY - startY)) / 900;
+          applyScale(startScale + delta);
+        });
+        grip.addEventListener('pointerup', (e) => { if (resizing) { resizing = false; grip.releasePointerCapture(e.pointerId); } });
+        grip.addEventListener('pointercancel', () => { resizing = false; });
+      }
+    })();
+  </script>
+
+
+</body></html>

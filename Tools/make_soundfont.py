@@ -16,11 +16,11 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SOUNDFONT_DIR = Path(__file__).resolve().parent.parent / "NeuralNote" / "Assets" / "SoundFont"
+SOUNDFONT_DIR = Path(__file__).resolve().parent.parent / "Melodify" / "Assets" / "SoundFont"
 
 MUSESCORE = "MuseScore_General.sf3"
 FLUID = "FluidR3Mono_GM.sf3"
-OUTPUT = "NeuralNote_GM.sf3"
+OUTPUT = "Melodify_GM.sf3"
 
 OUTPUT_SHA256 = "6152b329bfb7c57c73112e26452e6b61909b19df1f146351bab85a5f3b0ea0aa"
 
@@ -48,7 +48,7 @@ SELECTION = sorted(
 INFO = [
     (b"ifil", struct.pack("<HH", 3, 1)),
     (b"isng", b"E-mu 10K2"),
-    (b"INAM", b"NeuralNote GM"),
+    (b"INAM", b"Melodify GM"),
     (b"IENG", b"Frank Wen, Michael Cowgill & S. Christian Collins - see license files for details"),
     (b"ICOP", b"Frank Wen 2000-02, Michael Cowgill 2014-17, S. Christian Collins 2018-20"),
     (

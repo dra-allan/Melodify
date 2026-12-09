@@ -40,7 +40,7 @@ inline constexpr const char* MelodifyCoreVersion = "0.1.0";
 enum class EngineId : int
 {
     Live   = 0,  ///< Real-time vocal engine (Melodify Live)
-    Studio = 1   ///< Offline transcription engine (Melodify Studio / NeuralNote)
+    Studio = 1   ///< Offline transcription engine (Melodify Studio)
 };
 
 } // namespace Melodify

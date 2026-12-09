@@ -1,6 +1,6 @@
 # MelodifyCore — shared, JUCE-independent engine library
 #
-# Integrated alongside NeuralNote's targets without modifying them.
+# MelodifyCore — shared voice-to-MIDI engine.
 # Header include layout: Source/Core is the include root, so consumers
 # include headers as "Melodify/Events/PitchFrame.h" etc.
 

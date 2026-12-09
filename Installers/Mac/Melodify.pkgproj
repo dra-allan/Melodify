@@ -38,7 +38,7 @@
 									<key>GID</key>
 									<integer>80</integer>
 									<key>PATH</key>
-									<string>Standalone/NeuralNote.app</string>
+									<string>Standalone/Melodify.app</string>
 									<key>PATH_TYPE</key>
 									<integer>3</integer>
 									<key>PERMISSIONS</key>
@@ -484,11 +484,11 @@
 				<key>FOLLOW_SYMBOLIC_LINKS</key>
 				<false/>
 				<key>IDENTIFIER</key>
-				<string>com.draudiopkg.NeuralNoteApp</string>
+				<string>com.draudiopkg.MelodifyApp</string>
 				<key>LOCATION</key>
 				<integer>0</integer>
 				<key>NAME</key>
-				<string>NeuralNote Standalone</string>
+				<string>Melodify Standalone</string>
 				<key>OVERWRITE_PERMISSIONS</key>
 				<false/>
 				<key>PAYLOAD_SIZE</key>
@@ -582,7 +582,7 @@
 															<key>GID</key>
 															<integer>0</integer>
 															<key>PATH</key>
-															<string>VST3/NeuralNote.vst3</string>
+															<string>VST3/Melodify.vst3</string>
 															<key>PATH_TYPE</key>
 															<integer>3</integer>
 															<key>PERMISSIONS</key>
@@ -1052,11 +1052,11 @@
 				<key>FOLLOW_SYMBOLIC_LINKS</key>
 				<false/>
 				<key>IDENTIFIER</key>
-				<string>com.draudiopkg.NeuralNoteVST3</string>
+				<string>com.draudiopkg.MelodifyVST3</string>
 				<key>LOCATION</key>
 				<integer>0</integer>
 				<key>NAME</key>
-				<string>NeuralNote VST3</string>
+				<string>Melodify VST3</string>
 				<key>OVERWRITE_PERMISSIONS</key>
 				<false/>
 				<key>PAYLOAD_SIZE</key>
@@ -1150,7 +1150,7 @@
 															<key>GID</key>
 															<integer>0</integer>
 															<key>PATH</key>
-															<string>AU/NeuralNote.component</string>
+															<string>AU/Melodify.component</string>
 															<key>PATH_TYPE</key>
 															<integer>3</integer>
 															<key>PERMISSIONS</key>
@@ -1620,11 +1620,11 @@
 				<key>FOLLOW_SYMBOLIC_LINKS</key>
 				<false/>
 				<key>IDENTIFIER</key>
-				<string>com.draudiopkg.NeuralNoteAU</string>
+				<string>com.draudiopkg.MelodifyAU</string>
 				<key>LOCATION</key>
 				<integer>0</integer>
 				<key>NAME</key>
-				<string>NeuralNote AU</string>
+				<string>Melodify AU</string>
 				<key>OVERWRITE_PERMISSIONS</key>
 				<false/>
 				<key>PAYLOAD_SIZE</key>
@@ -1870,7 +1870,7 @@
 						<key>LANGUAGE</key>
 						<string>English</string>
 						<key>VALUE</key>
-						<string>NeuralNote</string>
+						<string>Melodify</string>
 					</dict>
 				</array>
 			</dict>
@@ -1903,7 +1903,7 @@
 							<key>SECONDARY_VALUE</key>
 							<string></string>
 							<key>VALUE</key>
-							<string>NeuralNote requires macOS 11 or later.</string>
+							<string>Melodify requires macOS 11 or later.</string>
 						</dict>
 					</array>
 					<key>NAME</key>
@@ -2097,7 +2097,7 @@
 				</dict>
 			</array>
 			<key>NAME</key>
-			<string>NeuralNote</string>
+			<string>Melodify</string>
 			<key>PAYLOAD_ONLY</key>
 			<false/>
 			<key>TREAT_MISSING_PRESENTATION_DOCUMENTS_AS_WARNING</key>

@@ -1,8 +1,8 @@
-NeuralNote is licensed under the Apache-2.0 License.
-Source code is available at: https://github.com/DamRsn/NeuralNote
+Melodify is licensed under the Apache-2.0 License.
+Source code is available at: https://github.com/DamRsn/Melodify
 Copyright 2026 Damien Ronssin
 
-NeuralNote includes third-party software and assets under their own licenses. Their notices
+Melodify includes third-party software and assets under their own licenses. Their notices
 follow the Apache-2.0 License below.
 
 
@@ -188,7 +188,7 @@ follow the Apache-2.0 License below.
 BUNDLED FONTS
 ================================================================================
 
-NeuralNote embeds the following fonts. Both are licensed under the SIL Open
+Melodify embeds the following fonts. Both are licensed under the SIL Open
 Font License, Version 1.1, reproduced in full below. Neither declares a
 Reserved Font Name.
 
@@ -292,10 +292,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 THIRD-PARTY SOFTWARE AND ASSETS
 ================================================================================
 
-NeuralNote includes the following third-party software and assets, each under its own
+Melodify includes the following third-party software and assets, each under its own
 license, reproduced in full below.
 
-The MuScriptor model weights are not part of NeuralNote. They are downloaded separately and
+The MuScriptor model weights are not part of Melodify. They are downloaded separately and
 are licensed CC BY-NC 4.0 by Kyutai and Mirelo: https://creativecommons.org/licenses/by-nc/4.0/
 
 ================================================================================
@@ -333,7 +333,7 @@ ASIO SDK (bundled with JUCE, Windows only)
 License: Steinberg ASIO License
 ================================================================================
 
-The Windows version of NeuralNote supports ASIO audio devices, using the ASIO SDK
+The Windows version of Melodify supports ASIO audio devices, using the ASIO SDK
 under license from Steinberg Media Technologies GmbH.
 
 ASIO is a registered trademark of Steinberg Media Technologies GmbH.

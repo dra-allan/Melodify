@@ -1,27 +1,27 @@
 #ifndef ReleaseDir
-#define ReleaseDir "cmake-build-release/NeuralNote_artefacts/Release"
+#define ReleaseDir "cmake-build-release/Melodify_artefacts/Release"
 #endif
 
 [Setup]
 ; Identifies the installation across versions; must never change.
 AppId={{C01E3C5A-F330-421C-94D7-6264FC93B676}
-AppName=NeuralNote
+AppName=Melodify
 AppVersion=2.2.1
-OutputBaseFilename=NeuralNote_Installer_Windows_x64
-DefaultDirName={commonpf}\NeuralNote
+OutputBaseFilename=Melodify_Installer_Windows_x64
+DefaultDirName={commonpf}\Melodify
 DisableProgramGroupPage=yes
 InfoBeforeFile=..\readme.txt
 LicenseFile=..\license.txt
 AppPublisher=Dr. Audio
-AppPublisherURL=https://github.com/DamRsn/NeuralNote
-AppSupportURL=https://github.com/DamRsn/NeuralNote
-AppUpdatesURL=https://github.com/DamRsn/NeuralNote
+AppPublisherURL=https://github.com/DamRsn/Melodify
+AppSupportURL=https://github.com/DamRsn/Melodify
+AppUpdatesURL=https://github.com/DamRsn/Melodify
 AlwaysShowComponentsList=yes
 Compression=lzma
 SolidCompression=yes
 DisableDirPage=yes
-SetupIconFile=..\..\NeuralNote\Assets\Logo\NeuralNote.ico
-UninstallDisplayIcon={app}\NeuralNote.exe
+SetupIconFile=..\..\Melodify\Assets\Logo\Melodify.ico
+UninstallDisplayIcon={app}\Melodify.exe
 AppCopyright=Copyright (c) 2026 Damien Ronssin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -30,23 +30,23 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Name: "custom"; Description: "Custom Installation"; Flags: iscustom
 
 [Components]
-Name: "mainapp"; Description: "NeuralNote Standalone"; Types: custom; Flags: disablenouninstallwarning
-Name: "plugin"; Description: "NeuralNote VST3"; Types: custom; Flags: disablenouninstallwarning
+Name: "mainapp"; Description: "Melodify Standalone"; Types: custom; Flags: disablenouninstallwarning
+Name: "plugin"; Description: "Melodify VST3"; Types: custom; Flags: disablenouninstallwarning
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Components: mainapp; Flags: unchecked
 
 [InstallDelete]
 ; v1 installed the 32-bit way, into Program Files (x86), without an uninstaller.
-Type: filesandordirs; Name: "{commonpf32}\NeuralNote"
+Type: filesandordirs; Name: "{commonpf32}\Melodify"
 
 [Files]
-Source: "..\..\{#ReleaseDir}\Standalone\NeuralNote.exe"; DestDir: "{app}"; Components:mainapp; Flags: ignoreversion recursesubdirs;
-Source: "..\..\{#ReleaseDir}\VST3\NeuralNote.vst3\*"; DestDir: "{commoncf}\VST3\NeuralNote.vst3"; Components:plugin; Flags: ignoreversion recursesubdirs;
+Source: "..\..\{#ReleaseDir}\Standalone\Melodify.exe"; DestDir: "{app}"; Components:mainapp; Flags: ignoreversion recursesubdirs;
+Source: "..\..\{#ReleaseDir}\VST3\Melodify.vst3\*"; DestDir: "{commoncf}\VST3\Melodify.vst3"; Components:plugin; Flags: ignoreversion recursesubdirs;
 
 [Icons]
-Name: "{autoprograms}\NeuralNote"; Filename: "{app}\NeuralNote.exe"; Components: mainapp
-Name: "{autodesktop}\NeuralNote"; Filename: "{app}\NeuralNote.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Melodify"; Filename: "{app}\Melodify.exe"; Components: mainapp
+Name: "{autodesktop}\Melodify"; Filename: "{app}\Melodify.exe"; Tasks: desktopicon
 
 [Code]
 // Models, recordings and settings live in the user's profile, not in {app}. Only the profile
@@ -60,9 +60,9 @@ begin
 
   DelTree(AddBackslash(GetTempDir) + 'neuralnote', True, True, True);
 
-  DataDir := ExpandConstant('{userappdata}\NeuralNote');
+  DataDir := ExpandConstant('{userappdata}\Melodify');
   if DirExists(DataDir) and not UninstallSilent then
-    if MsgBox('Also delete NeuralNote''s downloaded models, recordings and settings?' + #13#10#13#10 + DataDir,
+    if MsgBox('Also delete Melodify''s downloaded models, recordings and settings?' + #13#10#13#10 + DataDir,
               mbConfirmation, MB_YESNO) = IDYES then
       DelTree(DataDir, True, True, True);
 end;

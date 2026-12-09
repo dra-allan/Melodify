@@ -633,7 +633,24 @@ juce::File MelodifyAudioProcessor::writeTakeMidiFile() const
     if (dir.createDirectory().failed())
         return {};
 
-    auto file = dir.getChildFile("Melodify-Take-" + juce::String(takeSerial.load()) + ".mid");
+    // Generate descriptive filename: Melodify-Take-YYYYMMDD-HHMMSS-[firstNote].mid
+    auto now = juce::Time::getCurrentTime();
+    juce::String timestamp = now.toString(true, true, false, false)
+                                  .replace(":", "")
+                                  .replace("-", "")
+                                  .replace(" ", "-");
+    juce::String firstNoteName = "";
+    if (noteCount > 0)
+    {
+        static const char* names[] = {"C", "C#", "D", "D#", "E", "F",
+                                      "F#", "G", "G#", "A", "A#", "B"};
+        int n = finishedNotes[0].note;
+        if (n >= 0 && n <= 127)
+            firstNoteName = "-" + juce::String(names[n % 12]) + juce::String(n / 12 - 1);
+    }
+    juce::String filename = "Melodify-Take-" + timestamp + firstNoteName + ".mid";
+
+    auto file = dir.getChildFile(filename);
     file.deleteFile();
 
     juce::FileOutputStream out(file);

@@ -41,7 +41,9 @@ option(MELODIFY_NEURAL "Build neural transcription engines (ONNX Runtime)" OFF)
 option(MELODIFY_COREML "Enable the ONNX Runtime CoreML execution provider (Apple)" OFF)
 
 list(APPEND MELODIFYCORE_SOURCES Neural/NeuralEngineFactory.cpp)
+list(APPEND MELODIFYCORE_SOURCES Neural/NeuralStreamer.cpp)
 list(APPEND MELODIFYCORE_HEADERS Neural/NeuralEngine.h)
+list(APPEND MELODIFYCORE_HEADERS Neural/NeuralStreamer.h)
 
 if (MELODIFY_NEURAL)
     list(APPEND MELODIFYCORE_SOURCES Neural/BasicPitchEngine.cpp)
@@ -85,7 +87,7 @@ if (MELODIFY_NEURAL)
     endif ()
 
     set(ONNXRUNTIME_INCLUDE_DIR "${_ort_root}/include")
-    add_library(onnxruntime SHARED IMPORTED)
+    add_library(onnxruntime SHARED IMPORTED GLOBAL)
     set_target_properties(onnxruntime PROPERTIES
         IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
         INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_INCLUDE_DIR}")

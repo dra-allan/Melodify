@@ -153,6 +153,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterInt>(
         ParameterIDs::sourceMode, "Source Mode", 0, 2, 0));
 
+    // Live transcription engine: 0 = DSP (low latency), 1 = Basic Pitch (neural)
+    params.push_back(std::make_unique<juce::AudioParameterInt>(
+        ParameterIDs::engineMode, "Live Engine", 0, 1, 1));
+
+    // Offline model used for dropped audio files: 0 = Auto, 1 = Basic Pitch,
+    // 2 = Piano, 3 = Guitar
+    params.push_back(std::make_unique<juce::AudioParameterInt>(
+        ParameterIDs::offlineModel, "Offline Model", 0, 3, 0));
+
     // Ghost Cleanup: 0% (raw detail, keep ghost notes) to 100% (ultra clean MIDI)
     params.push_back(std::make_unique<juce::AudioParameterFloat>(
         ParameterIDs::ghostCleanup,

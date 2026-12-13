@@ -15,6 +15,7 @@
 #include "Percussion/TransientDetector.h"
 #include "Pitch/PolyphonicDetector.h"
 #include "Streaming/StreamingPitchPipeline.h"
+#include "Neural/NeuralStreamer.h"
 
 #if JUCE_STANDALONE_APPLICATION
  #include "StandaloneMidiSink.h"
@@ -30,7 +31,8 @@ namespace Melodify
  * AudioProcessor. Mono-sums the incoming audio, runs it through the pitch
  * pipeline on the audio thread, and emits MIDI note on/off messages.
  */
-class MelodifyAudioProcessor final : public juce::AudioProcessor
+class MelodifyAudioProcessor final : public juce::AudioProcessor,
+                                    private juce::AsyncUpdater
 {
 public:
     MelodifyAudioProcessor();
@@ -144,6 +146,12 @@ public:
     /// into a ready-to-drag MIDI take and update the detected Key.
     bool transcribeAudioFile(const juce::File& file);
 
+    // --- Neural engine status (message thread) ---
+    int getLiveEngineMode() const noexcept;
+    bool isNeuralEngineReady() const noexcept;
+    bool isNeuralEngineActive() const noexcept;
+    juce::String getNeuralStatusText() const;
+
     // --- Auto Key Detector (message thread) ---
     DetectedKey getDetectedKey() const noexcept;
     void resetKeyDetector() noexcept { keyResetRequested.store(true); }
@@ -165,6 +173,22 @@ public:
 
 private:
     void updateConfigFromParams();
+
+    // --- Neural live transcription ---
+    void handleAsyncUpdate() override;
+    void startNeuralEngineForCurrentMode();
+    void stopNeuralEngine();
+    void processNeuralMidi(juce::MidiBuffer& midiBuffer, int64_t blockStartSample,
+                           int numSamples, double blockPpq, bool ppqValid,
+                           double blockBpm, bool capturingTake);
+    void captureNeuralNoteOn(int note, int channel, int velocity,
+                             int64_t startSample, double startPpq);
+    void captureNeuralNoteOff(int note, int64_t endSample, double endPpq);
+
+    void emitNote(juce::MidiBuffer& midiBuffer, int channel, int note,
+                  int velocity, int offset, bool isNoteOn);
+    void emitNoteRaw(juce::MidiBuffer& midiBuffer, int channel, int note,
+                     int velocity, int offset, bool isNoteOn);
 
     struct CapturedNote
     {
@@ -191,11 +215,6 @@ private:
                            int64_t startSample, double startPpq);
     void captureTakeNoteOff(int64_t endSample, double endPpq);
 
-    // Adds the message to the host buffer and, in the standalone build, pushes a
-    // preallocated copy to the virtual MIDI sink (lock-free, no allocation).
-    void emitNote(juce::MidiBuffer& midiBuffer, int channel, int note,
-                  int velocity, int offset, bool isNoteOn);
-
     juce::AudioProcessorValueTreeState apvts;
 
     StreamingPitchPipeline pipeline;
@@ -206,6 +225,17 @@ private:
     TransientDetector transientDetector;
     EngineConfiguration engineConfig;
     EngineConfiguration highBandConfig;
+
+    // --- Neural live transcription ---
+    std::unique_ptr<NeuralStreamer> neuralStreamer;
+    std::atomic<int> neuralRequestedMode { 0 };
+    std::atomic<int> neuralModelState { 0 };   // 0 off, 1 loading, 2 ready, 3 failed
+    std::atomic<double> neuralWindowSec { 0.0 };
+    std::vector<NeuralEvent> neuralEventScratch;
+    std::array<bool, 128> neuralOpen {};
+    std::array<int, 128> neuralOutputNote {};
+    std::array<int, 128> neuralCaptureIndex {};
+    bool neuralTookOver = false;
 
     struct PreviewVoice
     {

@@ -48,3 +48,8 @@ Makefile
 
 # new benchmark corpus audio (commercial sample packs) - not committed
 Tests/PolyCorpus2/audio/
+
+# Built installer packages
+Installers/dist/
+Tests/PolyCorpus2/probe/
+.dsp_cache

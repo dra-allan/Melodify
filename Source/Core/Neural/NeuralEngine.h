@@ -36,6 +36,10 @@ public:
 
     virtual void configure(const NeuralConfig&) {}
 
+    /// Audio history (seconds) the model expects for a stable result. Used by
+    /// the live streamer to size its look-back window.
+    virtual double recommendedWindowSeconds() const { return 3.0; }
+
     // Some engines compose others (e.g. separator + pitch model). Non-composing
     // engines ignore this.
     virtual void setAuxModel(const std::string&) {}

@@ -26,6 +26,11 @@ public:
 
     void configure(const NeuralConfig& cfg) override;
 
+    double recommendedWindowSeconds() const override
+    {
+        return static_cast<double>(windowSamples_) / 16000.0 + 0.5;
+    }
+
     std::vector<NeuralNote> transcribe(const float* mono,
                                        size_t numSamples,
                                        double sampleRate,

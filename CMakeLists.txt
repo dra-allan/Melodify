@@ -116,6 +116,36 @@ if (TARGET juce::juce_audio_utils)
         JUCE_VST3_CAN_REPLACE_VST2=0)
 endif ()
 
+# --- Bundle the neural runtime and the live model with each plugin format ---
+# The piano / guitar models are installed system-wide by the installer; only the
+# tiny Basic Pitch model ships inside the plugins so live transcription always
+# has a working default.
+if (MELODIFY_NEURAL AND TARGET Melodify AND ONNXRUNTIME_LIBRARY)
+    get_filename_component(_melodify_ort_real "${ONNXRUNTIME_LIBRARY}" REALPATH)
+    get_filename_component(_melodify_ort_name "${_melodify_ort_real}" NAME)
+    set(_melodify_basic_pitch "${CMAKE_CURRENT_SOURCE_DIR}/Models/basic_pitch/nmp.onnx")
+
+    foreach (_format Standalone AU VST3)
+        if (TARGET Melodify_${_format})
+            set(_content "$<TARGET_FILE_DIR:Melodify_${_format}>/..")
+            set(_bundle "$<TARGET_FILE_DIR:Melodify_${_format}>/../..")
+
+            add_custom_command(TARGET Melodify_${_format} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${_content}/Frameworks"
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${_content}/Resources/Models/basic_pitch"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${_melodify_ort_real}" "${_content}/Frameworks/${_melodify_ort_name}"
+                COMMAND install_name_tool -change "@rpath/${_melodify_ort_name}"
+                        "@loader_path/../Frameworks/${_melodify_ort_name}"
+                        "$<TARGET_FILE:Melodify_${_format}>"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${_melodify_basic_pitch}" "${_content}/Resources/Models/basic_pitch/nmp.onnx"
+                COMMAND codesign --force --deep --sign - "${_bundle}"
+                VERBATIM)
+        endif ()
+    endforeach ()
+endif ()
+
 # Processor-level tests
 if (BUILD_UNIT_TESTS AND TARGET Catch2::Catch2WithMain AND TARGET Melodify)
     add_executable(MelodifyPluginTests

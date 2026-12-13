@@ -1,14 +1,132 @@
 #include "MelodifyAudioProcessor.h"
 #include "MelodifyAudioProcessorEditor.h"
 #include "Takes/TakeMusicalizer.h"
+#include "Neural/NeuralEngine.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+
+#if JUCE_MAC
+ #include <dlfcn.h>
+#endif
 
 namespace Melodify
 {
+
+namespace
+{
+
+// Path of the binary that contains this code. For AU/VST3 this is the plugin
+// bundle, not the host application.
+juce::File currentModuleFile()
+{
+#if JUCE_MAC
+    Dl_info info {};
+    if (dladdr(reinterpret_cast<const void*>(&currentModuleFile), &info) != 0
+        && info.dli_fname != nullptr)
+        return juce::File(juce::String::fromUTF8(info.dli_fname));
+#endif
+    return juce::File::getSpecialLocation(juce::File::currentExecutableFile);
+}
+
+juce::File findModelsDirectory()
+{
+    if (const char* env = std::getenv("MELODIFY_MODELS_DIR"); env != nullptr && env[0] != '\0')
+    {
+        const juce::File f(env);
+        if (f.isDirectory())
+            return f;
+    }
+
+    const auto userModels = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                                .getChildFile("Melodify")
+                                .getChildFile("Models");
+    if (userModels.isDirectory())
+        return userModels;
+
+    const juce::File systemModels("/Library/Application Support/Melodify/Models");
+    if (systemModels.isDirectory())
+        return systemModels;
+
+    auto dir = currentModuleFile().getParentDirectory();
+    for (int depth = 0; depth < 10; ++depth)
+    {
+        const auto bundled = dir.getChildFile("Resources").getChildFile("Models");
+        if (bundled.isDirectory())
+            return bundled;
+
+        const auto beside = dir.getChildFile("Models");
+        if (beside.isDirectory())
+            return beside;
+
+        const auto parent = dir.getParentDirectory();
+        if (parent == dir)
+            break;
+        dir = parent;
+    }
+
+    const auto cwdModels = juce::File::getCurrentWorkingDirectory().getChildFile("Models");
+    if (cwdModels.isDirectory())
+        return cwdModels;
+
+    return {};
+}
+
+struct ModelSpec
+{
+    const char* engine;
+    const char* relativePath;
+    const char* label;
+};
+
+juce::File modelForOfflineMode(int offlineMode, ModelSpec& specOut)
+{
+    static const ModelSpec basicPitch { "basic-pitch", "basic_pitch/nmp.onnx", "Basic Pitch" };
+    static const ModelSpec piano      { "piano",       "piano/piano-notes-v1.onnx", "Piano" };
+    static const ModelSpec guitar     { "guitar",      "guitar/guitar_crnn.onnx", "Guitar" };
+
+    const auto root = findModelsDirectory();
+    if (root == juce::File())
+        return {};
+
+    auto exists = [&root](const ModelSpec& spec)
+    {
+        return root.getChildFile(spec.relativePath).existsAsFile();
+    };
+
+    const ModelSpec* chosen = nullptr;
+    switch (offlineMode)
+    {
+        case 2: chosen = &piano; break;
+        case 3: chosen = &guitar; break;
+        case 1: chosen = &basicPitch; break;
+        default:
+            if (exists(basicPitch)) chosen = &basicPitch;
+            else if (exists(piano)) chosen = &piano;
+            else if (exists(guitar)) chosen = &guitar;
+            break;
+    }
+
+    if (chosen == nullptr || !exists(*chosen))
+        return {};
+
+    specOut = *chosen;
+    return root.getChildFile(chosen->relativePath);
+}
+
+juce::File liveBasicPitchModel()
+{
+    const auto root = findModelsDirectory();
+    if (root == juce::File())
+        return {};
+    return root.getChildFile("basic_pitch").getChildFile("nmp.onnx");
+}
+
+} // namespace
 
 void MelodifyAudioProcessor::BiquadState::setLowPass(double sr, float cutoffHz, float q) noexcept
 {
@@ -48,6 +166,11 @@ MelodifyAudioProcessor::MelodifyAudioProcessor()
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts(*this, nullptr, "MelodifyParams", createParameterLayout())
 {
+    neuralCaptureIndex.fill(-1);
+    neuralOutputNote.fill(-1);
+    neuralEventScratch.reserve(4096);
+    neuralRequestedMode.store(static_cast<int>(
+        apvts.getRawParameterValue(ParameterIDs::engineMode)->load()), std::memory_order_relaxed);
 #if JUCE_STANDALONE_APPLICATION
     midiSink = std::make_unique<StandaloneMidiSink>("Melodify MIDI Out");
 #endif
@@ -55,6 +178,7 @@ MelodifyAudioProcessor::MelodifyAudioProcessor()
 
 MelodifyAudioProcessor::~MelodifyAudioProcessor()
 {
+    stopNeuralEngine();
 #if JUCE_STANDALONE_APPLICATION
     // Sends a final note-off + All Notes Off, stops the drain thread, closes the port.
     midiSink.reset();
@@ -132,6 +256,20 @@ void MelodifyAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
     midiFlash.store(0);
     takeSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
     resetTakeState();
+
+    // Neural live engine. The model loads on a worker thread so a large model
+    // never stalls the host's audio setup.
+    if (neuralStreamer == nullptr)
+        neuralStreamer = std::make_unique<NeuralStreamer>();
+    else
+        neuralStreamer->stop();
+    neuralStreamer->configure(NeuralConfig {});
+    neuralOpen.fill(false);
+    neuralOutputNote.fill(-1);
+    neuralCaptureIndex.fill(-1);
+    neuralEventScratch.clear();
+    neuralModelState.store(0, std::memory_order_relaxed);
+    triggerAsyncUpdate();
 }
 
 void MelodifyAudioProcessor::releaseResources()
@@ -197,6 +335,13 @@ void MelodifyAudioProcessor::reset()
     silenceSamplesAccum = 0;
     pendingNoteOff = true;
     resetTakeState();
+
+    if (neuralStreamer != nullptr)
+        neuralStreamer->reset();
+    neuralOpen.fill(false);
+    neuralOutputNote.fill(-1);
+    neuralCaptureIndex.fill(-1);
+    neuralEventScratch.clear();
 }
 
 void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
@@ -405,7 +550,16 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         const float blockRms = static_cast<float>(std::sqrt(sumSq / static_cast<double>(numSamples)));
         const bool loud = blockRms >= juce::Decibels::decibelsToGain(kAutoCaptureThresholdDb);
         const int64_t onRequired = static_cast<int64_t>(0.025 * autoSr);
-        const int64_t silenceRequired = static_cast<int64_t>(0.600 * autoSr);
+
+        // A neural engine reports notes a couple of seconds after the audio, so
+        // the take must stay open long enough for those events to land.
+        double neuralLagSec = 0.0;
+        if (neuralStreamer != nullptr && neuralStreamer->isReady()
+            && apvts.getRawParameterValue(ParameterIDs::engineMode) != nullptr
+            && apvts.getRawParameterValue(ParameterIDs::engineMode)->load() > 0.5f)
+            neuralLagSec = neuralStreamer->windowSeconds() + 0.5;
+
+        const int64_t silenceRequired = static_cast<int64_t>((0.600 + neuralLagSec) * autoSr);
         const auto autoState = takeState.load(std::memory_order_relaxed);
 
         if ((autoState == TakeState::idle || autoState == TakeState::ready) && !hostPlaying)
@@ -558,6 +712,50 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                                                              std::memory_order_relaxed);
         uiActiveChordCount.store(c, std::memory_order_relaxed);
     };
+
+    // --- Live neural transcription -----------------------------------------
+    const int liveEngine = apvts.getRawParameterValue(ParameterIDs::engineMode) != nullptr
+        ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::engineMode)->load())
+        : 0;
+
+    if (liveEngine != neuralRequestedMode.load(std::memory_order_relaxed))
+    {
+        neuralRequestedMode.store(liveEngine, std::memory_order_relaxed);
+        triggerAsyncUpdate();
+    }
+
+    if (neuralStreamer != nullptr && liveEngine != 0)
+        neuralStreamer->pushAudio(monoScratch.data(), numSamples);
+
+    const bool neuralNow = liveEngine != 0 && neuralStreamer != nullptr
+                        && neuralStreamer->isReady();
+
+    // Leaving neural mode must not leave notes hanging in the host.
+    if (neuralTookOver && !neuralNow)
+    {
+        const int channel = juce::jlimit(1, 16, engineConfig.midiChannel);
+        for (int n = 0; n < 128; ++n)
+        {
+            if (!neuralOpen[static_cast<size_t>(n)])
+                continue;
+
+            const int out = neuralOutputNote[static_cast<size_t>(n)] >= 0
+                ? neuralOutputNote[static_cast<size_t>(n)]
+                : n;
+            emitNoteRaw(midiBuffer, channel, out, 0, 0, false);
+            neuralOpen[static_cast<size_t>(n)] = false;
+            neuralOutputNote[static_cast<size_t>(n)] = -1;
+
+            if (capturingTake)
+                captureNeuralNoteOff(out, blockEndSample, ppqAt(blockEndSample));
+        }
+    }
+
+    neuralTookOver = neuralNow;
+
+    if (neuralTookOver)
+        processNeuralMidi(midiBuffer, blockStartSample, numSamples,
+                          blockPpq, ppqValid, blockBpm, capturingTake);
 
     if (srcMode == 0) // Voice (Mono)
     {
@@ -1038,8 +1236,8 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         {
             const int note = transientDetector.slot(reqPreviewSlot).midiNote;
             const int drumCh = 10;
-            emitNote(midiBuffer, drumCh, note, 110, 0, true);
-            emitNote(midiBuffer, drumCh, note, 0, juce::jmax(1, numSamples - 1), false);
+            emitNoteRaw(midiBuffer, drumCh, note, 110, 0, true);
+            emitNoteRaw(midiBuffer, drumCh, note, 0, juce::jmax(1, numSamples - 1), false);
             lastTriggeredSlot.store(reqPreviewSlot, std::memory_order_relaxed);
             midiFlash.fetch_add(1);
         }
@@ -1062,8 +1260,8 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                 {
                     const int drumCh = 10;
                     const int vel = resolveVelocity(hit.velocity);
-                    emitNote(midiBuffer, drumCh, hit.midiNote, vel, 0, true);
-                    emitNote(midiBuffer, drumCh, hit.midiNote, 0, juce::jmax(1, numSamples - 1), false);
+                    emitNoteRaw(midiBuffer, drumCh, hit.midiNote, vel, 0, true);
+                    emitNoteRaw(midiBuffer, drumCh, hit.midiNote, 0, juce::jmax(1, numSamples - 1), false);
                     lastTriggeredSlot.store(hit.slotIndex, std::memory_order_relaxed);
                     midiFlash.fetch_add(1);
                 }
@@ -1134,9 +1332,231 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     lastHostPpqValid = ppqValid;
 }
 
+void MelodifyAudioProcessor::handleAsyncUpdate()
+{
+    startNeuralEngineForCurrentMode();
+}
+
+void MelodifyAudioProcessor::startNeuralEngineForCurrentMode()
+{
+    if (neuralStreamer == nullptr)
+        return;
+
+    const int mode = apvts.getRawParameterValue(ParameterIDs::engineMode) != nullptr
+        ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::engineMode)->load())
+        : 0;
+    neuralRequestedMode.store(mode, std::memory_order_relaxed);
+
+    if (mode == 0)
+    {
+        neuralStreamer->stop();
+        neuralModelState.store(0, std::memory_order_relaxed);
+        neuralWindowSec.store(0.0, std::memory_order_relaxed);
+        return;
+    }
+
+    const auto model = liveBasicPitchModel();
+    if (model == juce::File() || !model.existsAsFile())
+    {
+        neuralStreamer->stop();
+        neuralModelState.store(3, std::memory_order_relaxed);
+        return;
+    }
+
+    neuralModelState.store(1, std::memory_order_relaxed);
+    neuralStreamer->start("basic-pitch", model.getFullPathName().toStdString(), "",
+                          getSampleRate() > 0.0 ? getSampleRate() : 44100.0);
+    neuralWindowSec.store(neuralStreamer->windowSeconds(), std::memory_order_relaxed);
+}
+
+void MelodifyAudioProcessor::stopNeuralEngine()
+{
+    if (neuralStreamer != nullptr)
+        neuralStreamer->stop();
+    neuralModelState.store(0, std::memory_order_relaxed);
+    neuralWindowSec.store(0.0, std::memory_order_relaxed);
+}
+
+int MelodifyAudioProcessor::getLiveEngineMode() const noexcept
+{
+    const auto* p = apvts.getRawParameterValue(ParameterIDs::engineMode);
+    return p != nullptr ? static_cast<int>(p->load()) : 0;
+}
+
+bool MelodifyAudioProcessor::isNeuralEngineReady() const noexcept
+{
+    return neuralStreamer != nullptr && neuralStreamer->isReady();
+}
+
+bool MelodifyAudioProcessor::isNeuralEngineActive() const noexcept
+{
+    return getLiveEngineMode() != 0 && isNeuralEngineReady();
+}
+
+juce::String MelodifyAudioProcessor::getNeuralStatusText() const
+{
+    if (getLiveEngineMode() == 0)
+        return "DSP detector (low latency)";
+
+    if (neuralStreamer == nullptr)
+        return "Neural engine unavailable";
+
+    if (neuralStreamer->isReady())
+    {
+        const auto window = neuralStreamer->windowSeconds();
+        return "Basic Pitch ready - " + juce::String(window, 1) + " s window";
+    }
+
+    if (neuralStreamer->hasFailed())
+        return juce::String(neuralStreamer->statusMessage());
+
+    if (neuralModelState.load(std::memory_order_relaxed) == 3)
+        return "Basic Pitch model not found - install Models/basic_pitch";
+
+    return "Loading Basic Pitch model...";
+}
+
+void MelodifyAudioProcessor::processNeuralMidi(juce::MidiBuffer& midiBuffer,
+                                               int64_t blockStartSample,
+                                               int numSamples,
+                                               double blockPpq,
+                                               bool ppqValid,
+                                               double blockBpm,
+                                               bool capturingTake)
+{
+    if (neuralStreamer == nullptr)
+        return;
+
+    neuralEventScratch.clear();
+    neuralStreamer->drainEvents(neuralEventScratch);
+    if (neuralEventScratch.empty())
+        return;
+
+    juce::ignoreUnused(numSamples);
+
+    const int channel = juce::jlimit(1, 16, engineConfig.midiChannel);
+    const int transpose = apvts.getRawParameterValue(ParameterIDs::transpose) != nullptr
+        ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::transpose)->load()) : 0;
+
+    const bool scaleLockOn = apvts.getRawParameterValue(ParameterIDs::scaleLock) != nullptr
+        && apvts.getRawParameterValue(ParameterIDs::scaleLock)->load() >= 0.5f;
+    const int scaleRootPc = apvts.getRawParameterValue(ParameterIDs::scaleRoot) != nullptr
+        ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleRoot)->load()) : 9;
+    const auto scaleTypeVal = static_cast<ScaleType>(
+        apvts.getRawParameterValue(ParameterIDs::scaleType) != nullptr
+            ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleType)->load()) : 2);
+    const uint16_t mask = ScaleEngine::getScaleMask(scaleTypeVal, scaleRootPc,
+                                                    customScaleMask.load(std::memory_order_relaxed));
+    const int stickiness = apvts.getRawParameterValue(ParameterIDs::scaleStickiness) != nullptr
+        ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleStickiness)->load()) : 70;
+
+    const bool velSensOn = apvts.getRawParameterValue(ParameterIDs::velocityEnable) == nullptr
+        || apvts.getRawParameterValue(ParameterIDs::velocityEnable)->load() >= 0.5f;
+    const int fixedVel = apvts.getRawParameterValue(ParameterIDs::fixedVelocity) != nullptr
+        ? juce::jlimit(1, 127, static_cast<int>(
+            apvts.getRawParameterValue(ParameterIDs::fixedVelocity)->load())) : 100;
+
+    auto ppqAt = [&](int64_t sample) -> double
+    {
+        if (!ppqValid && takeBpm <= 0.0)
+            return 0.0;
+        if (ppqValid)
+            return blockPpq + (static_cast<double>(sample - blockStartSample) / takeSampleRate)
+                           * (blockBpm / 60.0);
+        return takeStartPpq + (static_cast<double>(sample - takeStartSample) / takeSampleRate)
+                           * (takeBpm / 60.0);
+    };
+
+    for (const auto& event : neuralEventScratch)
+    {
+        const int source = juce::jlimit(0, 127, event.note);
+
+        if (event.noteOn)
+        {
+            if (neuralOpen[static_cast<size_t>(source)])
+                continue;
+
+            int out = juce::jlimit(0, 127, source + transpose);
+            if (scaleLockOn)
+                out = ScaleEngine::quantizeNote(out, scaleRootPc, mask, stickiness, 0.0f, -1);
+            out = juce::jlimit(0, 127, out);
+
+            const int velocity = velSensOn
+                ? juce::jlimit(1, 127, event.velocity)
+                : fixedVel;
+
+            emitNoteRaw(midiBuffer, channel, out, velocity, 0, true);
+            neuralOpen[static_cast<size_t>(source)] = true;
+            neuralOutputNote[static_cast<size_t>(source)] = out;
+
+            if (capturingTake)
+                captureNeuralNoteOn(out, channel, velocity,
+                                    juce::jmax(event.sample, takeStartSample),
+                                    ppqAt(juce::jmax(event.sample, takeStartSample)));
+
+            liveKeyDetector.addMidiNote(out, 1.0f);
+            const auto detected = liveKeyDetector.detect();
+            if (detected.valid)
+            {
+                uiDetectedKeyRoot.store(detected.rootPc);
+                uiDetectedKeyType.store(static_cast<int>(detected.type));
+                uiDetectedKeyConf.store(detected.confidencePercent);
+                uiDetectedKeyValid.store(true);
+            }
+            const int pc = ((out % 12) + 12) % 12;
+            observedPitchMask.fetch_or(static_cast<uint16_t>(1u << pc), std::memory_order_relaxed);
+
+            lastNote = out;
+            activeNote = out;
+            activeChannel = channel;
+            uiLastNote.store(out);
+            uiCurrentNote.store(out);
+            uiLastVelocity.store(velocity);
+            midiFlash.fetch_add(1);
+        }
+        else
+        {
+            if (!neuralOpen[static_cast<size_t>(source)])
+                continue;
+
+            const int out = neuralOutputNote[static_cast<size_t>(source)] >= 0
+                ? neuralOutputNote[static_cast<size_t>(source)]
+                : juce::jlimit(0, 127, source + transpose);
+
+            emitNoteRaw(midiBuffer, channel, out, 0, 0, false);
+            neuralOpen[static_cast<size_t>(source)] = false;
+            neuralOutputNote[static_cast<size_t>(source)] = -1;
+
+            if (capturingTake)
+                captureNeuralNoteOff(out, event.sample, ppqAt(event.sample));
+
+            if (out == activeNote)
+            {
+                activeNote = -1;
+                uiCurrentNote.store(-1);
+            }
+            lastNote = -1;
+            midiFlash.fetch_add(1);
+        }
+    }
+}
+
 void MelodifyAudioProcessor::emitNote(juce::MidiBuffer& midiBuffer, int channel,
                                       int note, int velocity, int offset,
                                       bool isNoteOn)
+{
+    // When a neural engine owns the note stream, the DSP pipeline stays alive
+    // for telemetry and calibration but must not double-trigger the host. Note
+    // offs always pass through so a mode switch cannot leave a note hanging.
+    if (neuralTookOver && isNoteOn)
+        return;
+
+    emitNoteRaw(midiBuffer, channel, note, velocity, offset, isNoteOn);
+}
+
+void MelodifyAudioProcessor::emitNoteRaw(juce::MidiBuffer& midiBuffer, int channel,
+                                         int note, int velocity, int offset,
+                                         bool isNoteOn)
 {
     if (isNoteOn && apvts.getRawParameterValue(ParameterIDs::midiOutEnable) != nullptr
         && apvts.getRawParameterValue(ParameterIDs::midiOutEnable)->load() < 0.5f)
@@ -1176,6 +1596,7 @@ void MelodifyAudioProcessor::resetTakeState()
 
     captureWriteCount = 0;
     captureActiveIndex = -1;
+    neuralCaptureIndex.fill(-1);
     takeStartSample = 0;
     takeStartPpq = 0.0;
     takeBpm = 120.0;
@@ -1232,6 +1653,18 @@ void MelodifyAudioProcessor::endTake(int64_t blockEndSample, double blockEndPpq)
         captureActiveIndex = -1;
     }
 
+    for (auto& index : neuralCaptureIndex)
+    {
+        if (index >= 0 && index < captureWriteCount)
+        {
+            auto& note = capturedNotes[static_cast<size_t>(index)];
+            note.endSample = juce::jmax(note.startSample, blockEndSample);
+            note.endPpq = blockEndPpq;
+            note.open = false;
+        }
+        index = -1;
+    }
+
     takeNoteCount.store(captureWriteCount);
 
     if (captureWriteCount <= 0)
@@ -1274,6 +1707,9 @@ void MelodifyAudioProcessor::captureTakeNoteOn(const int* chordNotes, int noteCo
                                                int channel, int velocity,
                                                int64_t startSample, double startPpq)
 {
+    if (neuralTookOver)
+        return;
+
     if (takeState.load(std::memory_order_relaxed) != TakeState::recording)
         return;
 
@@ -1311,6 +1747,9 @@ void MelodifyAudioProcessor::captureTakeNoteOn(const int* chordNotes, int noteCo
 
 void MelodifyAudioProcessor::captureTakeNoteOff(int64_t endSample, double endPpq)
 {
+    if (neuralTookOver)
+        return;
+
     if (captureActiveIndex < 0)
         return;
 
@@ -1320,6 +1759,52 @@ void MelodifyAudioProcessor::captureTakeNoteOff(int64_t endSample, double endPpq
     note.open = false;
     captureActiveIndex = -1;
     takeNoteCount.store(captureWriteCount);
+}
+
+void MelodifyAudioProcessor::captureNeuralNoteOn(int note, int channel, int velocity,
+                                                 int64_t startSample, double startPpq)
+{
+    if (takeState.load(std::memory_order_relaxed) != TakeState::recording)
+        return;
+
+    note = juce::jlimit(0, 127, note);
+
+    // A repeated detection of the same pitch replaces the previous opening.
+    if (neuralCaptureIndex[static_cast<size_t>(note)] >= 0)
+        captureNeuralNoteOff(note, startSample, startPpq);
+
+    if (captureWriteCount >= kMaxCapturedNotes)
+        return;
+
+    auto& slot = capturedNotes[static_cast<size_t>(captureWriteCount)];
+    slot = CapturedNote {};
+    slot.notes[0] = note;
+    slot.noteCount = 1;
+    slot.channel = juce::jlimit(1, 16, channel);
+    slot.velocity = juce::jlimit(1, 127, velocity);
+    slot.startSample = startSample;
+    slot.endSample = startSample;
+    slot.startPpq = startPpq;
+    slot.endPpq = startPpq;
+    slot.open = true;
+
+    neuralCaptureIndex[static_cast<size_t>(note)] = captureWriteCount;
+    ++captureWriteCount;
+    takeNoteCount.store(captureWriteCount);
+}
+
+void MelodifyAudioProcessor::captureNeuralNoteOff(int note, int64_t endSample, double endPpq)
+{
+    note = juce::jlimit(0, 127, note);
+    const int index = neuralCaptureIndex[static_cast<size_t>(note)];
+    if (index < 0 || index >= captureWriteCount)
+        return;
+
+    auto& slot = capturedNotes[static_cast<size_t>(index)];
+    slot.endSample = juce::jmax(slot.startSample, endSample);
+    slot.endPpq = endPpq;
+    slot.open = false;
+    neuralCaptureIndex[static_cast<size_t>(note)] = -1;
 }
 
 void MelodifyAudioProcessor::setAutoCaptureEnabled(bool on)
@@ -1719,6 +2204,78 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
     std::array<CapturedNote, kMaxCapturedNotes> tempNotes {};
     int tempCount = 0;
 
+    // Neural path: the selected offline model transcribes the whole file in one
+    // pass. This is where the piano / guitar models are used - they are far too
+    // heavy for the realtime stream.
+    bool usedNeural = false;
+    {
+        const int offlineMode = apvts.getRawParameterValue(ParameterIDs::offlineModel) != nullptr
+            ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::offlineModel)->load())
+            : 0;
+
+        ModelSpec spec {};
+        const auto modelFile = modelForOfflineMode(offlineMode, spec);
+        if (modelFile != juce::File())
+        {
+            auto engine = createNeuralEngine(spec.engine);
+            std::string loadErr;
+            if (engine != nullptr
+                && engine->load(modelFile.getFullPathName().toStdString(), loadErr))
+            {
+                NeuralConfig cfg;
+                cfg.onsetThreshold = juce::String(spec.engine) == "guitar" ? 0.65f : 0.50f;
+                cfg.frameThreshold = 0.35f;
+                cfg.minNoteLengthSec = 0.05f;
+                cfg.latencyMs = 76.0f;
+                cfg.minOnsetStrength = 0.35f;
+                engine->configure(cfg);
+
+                std::string err;
+                auto notes = engine->transcribe(mono.data(), mono.size(), sr, err);
+
+                std::sort(notes.begin(), notes.end(),
+                          [](const NeuralNote& a, const NeuralNote& b)
+                          {
+                              return a.startSample < b.startSample;
+                          });
+
+                for (const auto& n : notes)
+                {
+                    if (tempCount >= kMaxCapturedNotes)
+                        break;
+
+                    int out = juce::jlimit(0, 127, n.note + uiTranspose.load());
+                    if (scaleLockOn)
+                        out = ScaleEngine::quantizeNote(out, scaleRootPc, activeMask,
+                                                        stickinessPct, 0.0f, -1);
+
+                    auto& cn = tempNotes[static_cast<size_t>(tempCount++)];
+                    cn = CapturedNote {};
+                    cn.notes[0] = out;
+                    cn.noteCount = 1;
+                    cn.channel = outCh;
+                    cn.velocity = juce::jlimit(1, 127, n.velocity);
+                    cn.startSample = juce::jlimit<int64_t>(0, totalSamples, n.startSample);
+                    cn.endSample = juce::jlimit<int64_t>(cn.startSample, totalSamples, n.endSample);
+                    cn.open = false;
+                    fileKeyDetector.addMidiNote(out, 1.0f);
+                }
+
+                usedNeural = tempCount > 0;
+
+                if (!err.empty())
+                    std::fprintf(stderr, "melodify: offline %s: %s\n", spec.engine, err.c_str());
+            }
+            else if (!loadErr.empty())
+            {
+                std::fprintf(stderr, "melodify: cannot load %s model: %s\n",
+                             spec.engine, loadErr.c_str());
+            }
+        }
+    }
+
+    if (!usedNeural)
+    {
     if (srcMode == 2) // Polyphonic / Chords transcription
     {
         PolyphonicDetector poly;
@@ -1862,6 +2419,7 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
             tempNotes[static_cast<size_t>(openIdx)].open = false;
         }
     }
+    } // !usedNeural
 
     // Dynamic Ghost Note Cleanup post-filter on transcribed notes
     if (tempCount > 0 && ghostCleanupPct > 5.0f)

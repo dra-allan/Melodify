@@ -28,6 +28,26 @@ SettingsView::SettingsView(MelodifyAudioProcessor& p,
     };
     addAndMakeVisible(skinBox);
 
+    // --- Live engine (DSP vs neural) ---
+    liveEngineBox.addItem("Low latency (DSP)", 1);
+    liveEngineBox.addItem("Neural - Basic Pitch", 2);
+    liveEngineBox.setTooltip("Live note engine. DSP reacts instantly; Basic Pitch is a neural model with better polyphony but a short detection delay.");
+    liveEngineBox.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    liveEngineAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        processor.getAPVTS(), ParameterIDs::engineMode, liveEngineBox);
+    addAndMakeVisible(liveEngineBox);
+
+    // --- Offline model (dropped files / take import) ---
+    offlineModelBox.addItem("Auto", 1);
+    offlineModelBox.addItem("Basic Pitch", 2);
+    offlineModelBox.addItem("Piano", 3);
+    offlineModelBox.addItem("Guitar", 4);
+    offlineModelBox.setTooltip("Model used when you drop an audio file into the plugin. Piano and Guitar are high-resolution offline models.");
+    offlineModelBox.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    offlineModelAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        processor.getAPVTS(), ParameterIDs::offlineModel, offlineModelBox);
+    addAndMakeVisible(offlineModelBox);
+
     auto configureSlider = [this](juce::Slider& s, double min, double max,
                                   double step, double def, const juce::String& tip)
     {
@@ -335,27 +355,44 @@ void SettingsView::resized()
     auto left = leftContentBounds;
     left.removeFromTop(28); // panel header
 
-    // Skin row
-    left.removeFromTop(16);
-    skinBox.setBounds(left.removeFromTop(26));
+    const int colGap = 12;
+
+    // Skin row spanning both columns
+    left.removeFromTop(12);
+    skinBox.setBounds(left.removeFromTop(24));
     left.removeFromTop(10);
 
-    auto placeSliderRow = [&](juce::Slider& s)
+    // Engine selectors, side by side
+    auto engineRow = left.removeFromTop(38);
+    auto engineLeftCol = engineRow.removeFromLeft((engineRow.getWidth() - colGap) / 2);
+    engineRow.removeFromLeft(colGap);
+    liveEngineBox.setBounds(engineLeftCol.withTrimmedTop(14).withHeight(24));
+    offlineModelBox.setBounds(engineRow.withTrimmedTop(14).withHeight(24));
+    left.removeFromTop(12);
+
+    // Status blocks pinned to the bottom of the panel
+    auto statusArea = left.removeFromBottom(80);
+    neuralStatusBounds = statusArea.removeFromTop(38);
+    statusArea.removeFromTop(8);
+    midiStatusBounds = statusArea;
+
+    // Sliders in two columns so the extra engine controls still fit
+    auto grid = left;
+    auto colA = grid.removeFromLeft((grid.getWidth() - colGap) / 2);
+    grid.removeFromLeft(colGap);
+    auto colB = grid;
+
+    juce::Slider* sliderGrid[7] = { &minFreqSlider, &maxFreqSlider, &midiChannelSlider,
+                                    &noteOnSlider, &noteOffSlider, &minLenSlider,
+                                    &velocitySensSlider };
+
+    for (int i = 0; i < 7; ++i)
     {
-        left.removeFromTop(14); // label + value painted above
-        s.setBounds(left.removeFromTop(18));
-        left.removeFromTop(6);
-    };
-
-    placeSliderRow(minFreqSlider);
-    placeSliderRow(maxFreqSlider);
-    placeSliderRow(midiChannelSlider);
-    placeSliderRow(noteOnSlider);
-    placeSliderRow(noteOffSlider);
-    placeSliderRow(minLenSlider);
-    placeSliderRow(velocitySensSlider);
-
-    midiStatusBounds = leftContentBounds.withTop(leftContentBounds.getBottom() - 32);
+        auto& column = (i % 2 == 0) ? colA : colB;
+        column.removeFromTop(14); // label + value painted above
+        sliderGrid[i]->setBounds(column.removeFromTop(17));
+        column.removeFromTop(8);
+    }
 
     // Right column: Calibration Wizard
     rightContentBounds = rightPanelBounds.reduced(16, 15);
@@ -411,6 +448,8 @@ void SettingsView::paint(juce::Graphics& g)
     };
 
     drawControlLabel(skinBox, "HARDWARE SKIN", "");
+    drawControlLabel(liveEngineBox, "LIVE ENGINE", "");
+    drawControlLabel(offlineModelBox, "OFFLINE MODEL", "");
     drawControlLabel(minFreqSlider, "MIN PITCH",
                      juce::String(juce::roundToInt(parameterValue(ParameterIDs::minFrequency, 65.0f))) + " Hz");
     drawControlLabel(maxFreqSlider, "MAX PITCH",
@@ -425,6 +464,19 @@ void SettingsView::paint(juce::Graphics& g)
                      juce::String(juce::roundToInt(parameterValue(ParameterIDs::minNoteDurationMs, 30.0f))) + " ms");
     drawControlLabel(velocitySensSlider, "VELOCITY SENSITIVITY",
                      juce::String(parameterValue(ParameterIDs::velocitySensitivity, 1.0f), 2) + "x");
+
+    // Neural engine status
+    Ui::drawPanel(g, neuralStatusBounds, pal.well, pal.hairline, 6.0f);
+    {
+        const bool neuralOn = processor.isNeuralEngineActive();
+        Ui::drawText(g, "NEURAL ENGINE", neuralStatusBounds.reduced(10, 0).removeFromTop(15),
+                     juce::Justification::centredLeft,
+                     Ui::tracked(Ui::monoFont(8.0f), 0.12f), pal.outline);
+        Ui::drawText(g, processor.getNeuralStatusText(),
+                     neuralStatusBounds.reduced(10, 0).withTrimmedTop(15),
+                     juce::Justification::centredLeft,
+                     Ui::monoFont(9.5f), neuralOn ? pal.green : pal.wellTextDim);
+    }
 
     // Virtual MIDI Port / Host status box
     Ui::drawPanel(g, midiStatusBounds, pal.well, pal.hairline, 6.0f);

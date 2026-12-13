@@ -29,6 +29,8 @@ public:
     void configure(const NeuralConfig& cfg) override;
     void setAuxModel(const std::string& path) override;
 
+    double recommendedWindowSeconds() const override { return 9.0; }
+
     std::vector<NeuralNote> transcribe(const float* mono,
                                        size_t numSamples,
                                        double sampleRate,

@@ -37,6 +37,8 @@ struct ParameterIDs
     static constexpr auto cc4Enable           = "cc4Enable";
     static constexpr auto cc4Number           = "cc4Number";
     static constexpr auto sourceMode          = "sourceMode";
+    static constexpr auto engineMode          = "engineMode";
+    static constexpr auto offlineModel        = "offlineModel";
     static constexpr auto ghostCleanup        = "ghostCleanup";
     static constexpr auto intelliBend         = "intelliBend";
     static constexpr auto midiOutEnable       = "midiOutEnable";

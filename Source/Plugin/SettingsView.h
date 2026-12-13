@@ -51,6 +51,11 @@ private:
 
     // --- Left column controls ---
     juce::ComboBox skinBox;
+    juce::ComboBox liveEngineBox;
+    juce::ComboBox offlineModelBox;
+
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> liveEngineAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> offlineModelAttachment;
 
     juce::Slider minFreqSlider;
     juce::Slider maxFreqSlider;
@@ -108,6 +113,7 @@ private:
     juce::Rectangle<int> rightContentBounds;
     juce::Rectangle<int> wizardWellBounds;
     juce::Rectangle<int> midiStatusBounds;
+    juce::Rectangle<int> neuralStatusBounds;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SettingsView)
 };

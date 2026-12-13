@@ -9,6 +9,11 @@
 
 #include "MelodifyParameters.h"
 #include "Events/EngineConfiguration.h"
+#include "Expression/ExpressionEngine.h"
+#include "Harmony/KeyDetector.h"
+#include "Harmony/ScaleEngine.h"
+#include "Percussion/TransientDetector.h"
+#include "Pitch/PolyphonicDetector.h"
 #include "Streaming/StreamingPitchPipeline.h"
 
 #if JUCE_STANDALONE_APPLICATION
@@ -73,6 +78,31 @@ public:
     int   getTranspose()         const noexcept { return uiTranspose.load(); }
     int   consumeMidiFlash()           noexcept { return midiFlash.exchange(0); }
 
+    /// Copy currently sounding chord/note voices (up to 4) and return voice count (0..4).
+    int getActiveChordNotes(std::array<int, 4>& outNotes) const noexcept
+    {
+        for (int i = 0; i < 4; ++i)
+            outNotes[static_cast<size_t>(i)] = uiActiveChordNotes[static_cast<size_t>(i)].load(std::memory_order_relaxed);
+        return uiActiveChordCount.load(std::memory_order_relaxed);
+    }
+
+    // --- Harmony / Scale API (message thread <-> audio thread) ---
+    void setCustomScaleMask(uint16_t mask) noexcept { customScaleMask.store(static_cast<uint16_t>(mask & 0x0FFFu)); }
+    uint16_t getCustomScaleMask() const noexcept { return customScaleMask.load(); }
+    uint16_t getActiveScaleMask() const noexcept;
+    uint16_t getObservedPitchMask() const noexcept { return observedPitchMask.load(); }
+    void resetObservedPitchMask() noexcept { observedPitchMask.store(0); }
+
+    // --- Expression telemetry (message thread) ---
+    float getExpAmplitude()  const noexcept { return uiExpAmplitude.load(); }
+    float getExpWarmth()     const noexcept { return uiExpWarmth.load(); }
+    float getExpBrightness() const noexcept { return uiExpBrightness.load(); }
+    float getExpVibrato()    const noexcept { return uiExpVibrato.load(); }
+    int   getCcValue(int slot) const noexcept
+    {
+        return (slot >= 0 && slot < 4) ? uiCcValues[static_cast<size_t>(slot)].load() : 0;
+    }
+
     // --- Record-take capture (message thread API) ---
     enum class TakeState { idle, armed, recording, sealing, ready };
 
@@ -80,6 +110,14 @@ public:
     void stopTakeRecording();
     void cancelTakeRecording();
     bool finalizeStalledTake();
+
+    /// Auto Capture: when enabled, a take starts as soon as input audio rises
+    /// above the trigger floor and seals itself after the input goes quiet.
+    void setAutoCaptureEnabled(bool on);
+    bool isAutoCaptureEnabled() const noexcept
+    {
+        return autoCaptureEnabled.load(std::memory_order_relaxed);
+    }
 
     TakeState getTakeState() const noexcept { return takeState.load(); }
     bool isTakeRecording() const noexcept { return takeState.load() == TakeState::recording; }
@@ -102,12 +140,36 @@ public:
     /// thread after recording has stopped. Returns an empty File on failure.
     juce::File writeTakeMidiFile() const;
 
+    /// Transcribe an audio file (WAV/AIFF/MP3/FLAC) offline on the message thread
+    /// into a ready-to-drag MIDI take and update the detected Key.
+    bool transcribeAudioFile(const juce::File& file);
+
+    // --- Auto Key Detector (message thread) ---
+    DetectedKey getDetectedKey() const noexcept;
+    void resetKeyDetector() noexcept { keyResetRequested.store(true); }
+
+    // --- Percussion & Triggers API (message thread <-> audio thread) ---
+    void startTriggerTraining(int slotIndex) noexcept { trainingSlotIndex.store(slotIndex); }
+    void stopTriggerTraining() noexcept { trainingSlotIndex.store(-1); }
+    int  getTrainingSlot() const noexcept { return trainingSlotIndex.load(); }
+    void clearTriggerSlot(int slotIndex) noexcept;
+    void setTriggerMidiNote(int slotIndex, int midiNote) noexcept;
+    void setTriggerVelSensitive(int slotIndex, bool velSens) noexcept;
+    void setTriggerSensitivity(float sens) noexcept { triggerSensitivity.store(juce::jlimit(0.0f, 1.0f, sens)); }
+    float getTriggerSensitivity() const noexcept { return triggerSensitivity.load(); }
+    void previewTriggerPad(int slotIndex) noexcept { previewTriggerSlotRequest.store(slotIndex); }
+    int  getTriggerTakeCount(int slotIndex) const noexcept;
+    int  getTriggerMidiNote(int slotIndex) const noexcept;
+    bool isTriggerVelSensitive(int slotIndex) const noexcept;
+    int  consumeLastTriggeredSlot() noexcept { return lastTriggeredSlot.exchange(-1); }
+
 private:
     void updateConfigFromParams();
 
     struct CapturedNote
     {
-        int note = 60;
+        std::array<int, 4> notes { 60, -1, -1, -1 };
+        int noteCount = 1;
         int channel = 1;
         int velocity = 64;
         int64_t startSample = 0;
@@ -125,7 +187,7 @@ private:
                    int timeSigDenominator);
     void endTake(int64_t blockEndSample, double blockEndPpq);
     void publishFinishedTake();
-    void captureTakeNoteOn(int note, int channel, int velocity,
+    void captureTakeNoteOn(const int* chordNotes, int noteCount, int channel, int velocity,
                            int64_t startSample, double startPpq);
     void captureTakeNoteOff(int64_t endSample, double endPpq);
 
@@ -137,9 +199,58 @@ private:
     juce::AudioProcessorValueTreeState apvts;
 
     StreamingPitchPipeline pipeline;
+    StreamingPitchPipeline highBandPipeline;
+    PolyphonicDetector polyDetector;
+    ExpressionEngine expressionEngine;
+    KeyDetector liveKeyDetector;
+    TransientDetector transientDetector;
     EngineConfiguration engineConfig;
+    EngineConfiguration highBandConfig;
+
+    struct PreviewVoice
+    {
+        int midiNote = -1;
+        double phase = 0.0;
+        float env = 0.0f;
+        bool gate = false;
+    };
+    std::array<PreviewVoice, 4> previewVoices {};
+    int lastChordCenterMidi = 60;
+
+    std::atomic<int>   trainingSlotIndex { -1 };
+    std::atomic<int>   lastTriggeredSlot { -1 };
+    std::atomic<int>   previewTriggerSlotRequest { -1 };
+    std::atomic<float> triggerSensitivity { 0.55f };
+    std::array<std::atomic<int>, TransientDetector::kNumSlots> uiTriggerTakeCounts {};
+    std::array<std::atomic<int>, TransientDetector::kNumSlots> uiTriggerMidiNotes {};
+    std::array<std::atomic<bool>, TransientDetector::kNumSlots> uiTriggerVelSens {};
+
+    struct BiquadState
+    {
+        float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
+        float z1 = 0.0f, z2 = 0.0f;
+
+        void reset() noexcept { z1 = 0.0f; z2 = 0.0f; }
+        void setLowPass(double sr, float cutoffHz, float q = 0.70710678f) noexcept;
+        void setHighPass(double sr, float cutoffHz, float q = 0.70710678f) noexcept;
+        float processSample(float x) noexcept
+        {
+            const float y = b0 * x + z1;
+            z1 = b1 * x - a1 * y + z2;
+            z2 = b2 * x - a2 * y;
+            return y;
+        }
+    };
+
+    BiquadState lowBandFilter;
+    BiquadState highBandFilter;
 
     std::vector<float> monoScratch;   // per-block mono downmix
+    std::vector<float> lowScratch;    // dual-band low-pass buffer
+    std::vector<float> highScratch;   // dual-band high-pass buffer
+    std::array<float, PolyphonicDetector::kFftSize> polyRing {};
+    int polyRingFill = 0;
+    int polyHopAccum = 0;
 
     std::atomic<int>    uiCurrentNote{-1};
     std::atomic<int>    uiLastNote{-1};
@@ -155,12 +266,39 @@ private:
     std::atomic<double> uiSampleRate{0.0};
     std::atomic<int>    uiTranspose{0};
     std::atomic<int>    midiFlash{0};
+    std::array<std::atomic<int>, 4> uiActiveChordNotes { { {-1}, {-1}, {-1}, {-1} } };
+    std::atomic<int>    uiActiveChordCount{0};
 
     int lastNote = -1;
     int lastChannel = 1;
-    int activeNote = -1;      // transposed note currently sounding
+    int activeNote = -1;      // transposed/quantized root note currently sounding
     int activeChannel = 1;    // its channel
+    std::array<int, 4> activeChordNotes { -1, -1, -1, -1 };
+    int activeChordCount = 0;
+    int lastQuantizedNote = -1;
+    int activeLowNote = -1;
+    int activeHighNote = -1;
+    int lastQuantizedLowNote = -1;
+    int lastQuantizedHighNote = -1;
+    int silenceSamplesAccum = 0;
     bool pendingNoteOff = false;
+
+    std::atomic<uint16_t> customScaleMask { 0x0AD5u }; // default A Minor mask
+    std::atomic<uint16_t> observedPitchMask { 0 };
+
+    std::atomic<int>  uiDetectedKeyRoot  { 9 };
+    std::atomic<int>  uiDetectedKeyType  { static_cast<int>(ScaleType::Minor) };
+    std::atomic<int>  uiDetectedKeyConf  { 0 };
+    std::atomic<bool> uiDetectedKeyValid { false };
+    std::atomic<bool> keyResetRequested  { false };
+
+    std::atomic<float> uiExpAmplitude  { 0.0f };
+    std::atomic<float> uiExpWarmth     { 0.5f };
+    std::atomic<float> uiExpBrightness { 0.0f };
+    std::atomic<float> uiExpVibrato    { 0.0f };
+    std::array<std::atomic<int>, 4> uiCcValues {};
+    std::array<int, 4> lastSentCc { -1, -1, -1, -1 };
+    int lastSentPitchBend = -1;
 
     // Record-take capture. Audio-thread writers use the plain fields; the
     // message thread only reads them after the take is sealed.
@@ -191,6 +329,12 @@ private:
     std::atomic<bool> takeReady { false };
     std::atomic<bool> takeStartRequest { false };
     std::atomic<bool> takeStopRequest { false };
+
+    // --- Auto Capture ---
+    std::atomic<bool> autoCaptureEnabled { false };
+    std::atomic<int64_t> autoCaptureOnSamples { 0 };
+    std::atomic<int64_t> autoCaptureSilenceSamples { 0 };
+    static constexpr float kAutoCaptureThresholdDb = -45.0f;
     std::atomic<uint64_t> takeSerial { 0 };
     std::atomic<int> takeNoteCount { 0 };
     std::atomic<double> takeDurationSeconds { 0.0 };

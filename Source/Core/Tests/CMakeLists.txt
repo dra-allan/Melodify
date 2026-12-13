@@ -23,6 +23,9 @@ add_executable(MelodifyCoreTests
     Streaming/StreamingBlockSizeTests.cpp
     Streaming/SensitivityTests.cpp
     Takes/TakeMusicalizerTests.cpp
+    Harmony/ScaleEngineTests.cpp
+    Harmony/KeyAndPolyTests.cpp
+    Expression/ExpressionEngineTests.cpp
 )
 
 target_include_directories(MelodifyCoreTests PRIVATE

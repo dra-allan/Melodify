@@ -29,6 +29,8 @@ public:
     // --- Audio thread: lock-free, non-allocating ---
     void pushNoteOn(int channel, int note, int velocity) noexcept;
     void pushNoteOff(int channel, int note) noexcept;
+    void pushControlChange(int channel, int ccNumber, int value) noexcept;
+    void pushPitchBend(int channel, int value14Bit) noexcept;
 
     // --- Control threads only ---
     // Ask the drain thread to send note-off (if note >= 0) plus All Notes Off
@@ -48,6 +50,7 @@ private:
 
     void run() override;
     void drain();
+    void push3Bytes(std::uint8_t b0, std::uint8_t b1, std::uint8_t b2) noexcept;
     void sendFlush(int note, int channel);
     void sendRaw(const std::uint8_t* data, int size);
 

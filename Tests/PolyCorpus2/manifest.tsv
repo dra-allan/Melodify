@@ -1,0 +1,9 @@
+# id	category	wav	midi	bpm	enabled
+01	solo-piano	KSHMR_100_catching_up_synth_piano_C#min.wav	KSHMR_100_catching_up_synth_piano_C#min.mid	100	1
+02	solo-piano	KSHMR_113_dusty_keys_piano_Cmin.wav	KSHMR_113_dusty_keys_piano_Cmin.mid	113	0
+03	solo-piano	KSHMR_122_castaway_piano_A#maj.wav	KSHMR_122_castaway_piano_A#maj.mid	122	1
+04	solo-guitar	01 guitar melodies 150 Fmi 2_1.wav	01 guitar melodies 150 Fmi 2_1_NNTranscription.mid	150	1
+05	solo-guitar	01 guitar melodies 150 Fmi 3_1.wav	01 guitar melodies 150 Fmi 3_1_NNTranscription.mid	150	1
+06	solo-guitar	05 guitars melodies guitar chords 3 135 C11_1.wav	05 guitars melodies guitar chords 3 135 C11_1.mid	135	0
+07	vocal-melody	CPA_ADR_140_vocal_without_you_dry_Bm.wav	CPA_ADR_140_vocal_without_you_dry_Bm_NNTranscription.mid	140	1
+08	vocal-melody	Cymatics - Anthem Vocal Loop 1 - 100 BPM C.wav	Cymatics - Anthem Vocal Loop 1 - 100 BPM C_NNTranscription.mid	100	0

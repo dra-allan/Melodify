@@ -1,0 +1,8 @@
+# id	category	wav	midi	bpm	enabled
+01	guitar+drums	01_guitar_drums_98.wav	01_guitar_drums_98.mid	98	1
+02	mixed-band	02_guitar_keys_bass_drums_155.wav	02_guitar_keys_bass_drums_155.mid	155	1
+03	solo-guitar	03_alubarika_guitar_98.wav	03_alubarika_guitar_98.mid	98	1
+04	guitar+bass	04_addiction_guitar_bass_92.wav	04_addiction_guitar_bass_92.mid	92	1
+04b	bass-stem-stress	04b_addiction_bass_92.wav	04b_addiction_bass_92.mid	92	0
+05	melody-loop	05_eclipse_melody_100.wav	05_eclipse_melody_100.mid	100	1
+06	full-band	06_gumbody_full_98.wav	06_gumbody_full_98.mid	98	1

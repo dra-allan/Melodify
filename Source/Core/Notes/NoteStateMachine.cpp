@@ -14,6 +14,7 @@ void NoteStateMachine::prepare(const EngineConfiguration& config)
 {
     confidenceThreshold_ = config.confidenceThreshold;
     velocitySensitivity_ = config.velocitySensitivity;
+    pitchStickiness_ = std::clamp(config.pitchStickiness, 0.0f, 100.0f);
     velocityOffset_ = config.velocityOffset;
     midiChannel_ = config.midiChannel;
 
@@ -115,9 +116,11 @@ int NoteStateMachine::update(const PitchFrame& frame, NoteEvent* events, int max
             // Fractional pitch distance from the held note, in semitones
             const float offset = static_cast<float>(frame.midiNote - currentNote_)
                                  + frame.centsDeviation / 100.0f;
+            const float stickNorm = pitchStickiness_ / 100.0f;
+            const float holdThreshold = 0.55f + stickNorm * 0.37f; // 0.55..0.92 semitones (holds vibrato/drift, allows clean half-steps)
 
-            // Same note, vibrato or slightly out of tune: drop any pending change
-            if (frame.midiNote == currentNote_ || std::abs(offset) <= 0.6f)
+            // Same note, vibrato, or within stickiness hold zone: drop any pending change
+            if (frame.midiNote == currentNote_ || std::abs(offset) <= holdThreshold)
             {
                 candidateNote_ = -1;
                 break;
@@ -131,8 +134,14 @@ int NoteStateMachine::update(const PitchFrame& frame, NoteEvent* events, int max
                 break;
             }
 
-            // The new pitch has to hold before we switch
-            if (samplePos - candidateStartSample_ >= noteOnWindow_
+            // Require extra confirmation when switching notes under high stickiness,
+            // and guard against sudden +/-12 semitone octave blips on consonants/vowels.
+            const bool isOctaveJump = (std::abs(frame.midiNote - currentNote_) == 12);
+            const float windowMult = isOctaveJump ? 2.5f : (1.0f + stickNorm * 1.1f);
+            const int64_t requiredSwitchWindow = static_cast<int64_t>(
+                static_cast<float>(noteOnWindow_) * windowMult);
+
+            if (samplePos - candidateStartSample_ >= requiredSwitchWindow
                 && samplePos - noteOnSample_ >= minNoteDuration_)
             {
                 PitchFrame onset = frame;

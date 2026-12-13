@@ -1,13 +1,14 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "MelodifyTheme.h"
 
 namespace Melodify
 {
 
 /**
  * @brief Custom LookAndFeel for the Melodify hardware aesthetic.
- * Dark charcoal, lavender accents, hardware corners.
+ * Supports all 11 Stitch hardware skins (dark and light finishes).
  */
 class MelodifyLookAndFeel final : public juce::LookAndFeel_V4
 {
@@ -15,22 +16,11 @@ public:
     MelodifyLookAndFeel();
     ~MelodifyLookAndFeel() override = default;
 
-    int getSliderThumbRadius(juce::Slider& slider) override;
+    void setSkin(SkinId skin);
+    SkinId getSkin() const noexcept { return currentSkin; }
+    const SkinPalette& getPalette() const noexcept { return palette; }
 
-    inline static const juce::Colour background     = juce::Colour(0xFF0E0F12);
-    inline static const juce::Colour panel          = juce::Colour(0xFF24262B);
-    inline static const juce::Colour panelLow       = juce::Colour(0xFF1D1E23);
-    inline static const juce::Colour panelHigh      = juce::Colour(0xFF2E3138);
-    inline static const juce::Colour accent         = juce::Colour(0xFFA78BFA);
-    inline static const juce::Colour accentBright   = juce::Colour(0xFFCEBDFF);
-    inline static const juce::Colour onAccent       = juce::Colour(0xFF381385);
-    inline static const juce::Colour text           = juce::Colour(0xFFEAECEF);
-    inline static const juce::Colour textMuted      = juce::Colour(0xFFB0B5C0);
-    inline static const juce::Colour outline        = juce::Colour(0xFF3E424D);
-    inline static const juce::Colour outlineVariant = juce::Colour(0xFF464952);
-    inline static const juce::Colour listening      = juce::Colour(0xFF22C55E);
-    inline static const juce::Colour muted          = juce::Colour(0xFFEF4444);
-    inline static const juce::Colour warning        = juce::Colour(0xFFF59E0B);
+    int getSliderThumbRadius(juce::Slider& slider) override;
 
     void drawRotarySlider(juce::Graphics&, int x, int y, int width, int height,
                           float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
@@ -51,9 +41,21 @@ public:
                         bool shouldDrawButtonAsHighlighted,
                         bool shouldDrawButtonAsDown) override;
 
+    void drawComboBox(juce::Graphics&, int width, int height, bool isButtonDown,
+                      int buttonX, int buttonY, int buttonW, int buttonH,
+                      juce::ComboBox&) override;
+
+    juce::Font getComboBoxFont(juce::ComboBox&) override;
+
     void drawProgressBar(juce::Graphics&, juce::ProgressBar&,
                          int width, int height, double progress,
                          const juce::String& textToShow) override;
+
+private:
+    void applyPaletteColours();
+
+    SkinId currentSkin = SkinId::Titanium;
+    SkinPalette palette;
 };
 
 } // namespace Melodify

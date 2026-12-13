@@ -1,40 +1,60 @@
 #include "MelodifyLookAndFeel.h"
 
+#include <cmath>
+
 namespace Melodify
 {
 
 MelodifyLookAndFeel::MelodifyLookAndFeel()
+    : palette(getSkinPalette(SkinId::Titanium))
 {
-    setColour(juce::ResizableWindow::backgroundColourId, background);
+    applyPaletteColours();
+}
+
+void MelodifyLookAndFeel::setSkin(SkinId skin)
+{
+    currentSkin = skin;
+    palette = getSkinPalette(skin);
+    applyPaletteColours();
+}
+
+void MelodifyLookAndFeel::applyPaletteColours()
+{
+    setColour(juce::ResizableWindow::backgroundColourId, palette.bg);
     setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
-    setColour(juce::Label::textColourId, text);
-    setColour(juce::Label::outlineColourId, outline);
-    setColour(juce::TextButton::buttonColourId, panel);
-    setColour(juce::TextButton::textColourOffId, text);
-    setColour(juce::TextButton::textColourOnId, onAccent);
-    setColour(juce::Slider::backgroundColourId, panel);
-    setColour(juce::Slider::trackColourId, panelLow);
-    setColour(juce::Slider::thumbColourId, accent);
-    setColour(juce::Slider::rotarySliderFillColourId, accent);
-    setColour(juce::Slider::rotarySliderOutlineColourId, outline);
-    setColour(juce::ProgressBar::backgroundColourId, panelLow);
-    setColour(juce::ProgressBar::foregroundColourId, accent);
-    setColour(juce::ComboBox::backgroundColourId, panel);
-    setColour(juce::ComboBox::textColourId, text);
-    setColour(juce::ComboBox::outlineColourId, outline);
-    setColour(juce::ComboBox::arrowColourId, accent);
-    setColour(juce::PopupMenu::backgroundColourId, panel);
-    setColour(juce::PopupMenu::textColourId, text);
-    setColour(juce::PopupMenu::highlightedBackgroundColourId, panelHigh);
-    setColour(juce::PopupMenu::highlightedTextColourId, onAccent);
-    setColour(juce::TooltipWindow::backgroundColourId, panel);
-    setColour(juce::TooltipWindow::textColourId, text);
+    setColour(juce::Label::textColourId, palette.text);
+    setColour(juce::Label::outlineColourId, palette.hairline);
+
+    setColour(juce::TextButton::buttonColourId, palette.panelHigh);
+    setColour(juce::TextButton::buttonOnColourId, palette.accent);
+    setColour(juce::TextButton::textColourOffId, palette.text);
+    setColour(juce::TextButton::textColourOnId, palette.onAccent);
+
+    setColour(juce::Slider::backgroundColourId, palette.panel);
+    setColour(juce::Slider::trackColourId, palette.panelLow);
+    setColour(juce::Slider::thumbColourId, palette.accentBright);
+    setColour(juce::Slider::rotarySliderFillColourId, palette.accent);
+    setColour(juce::Slider::rotarySliderOutlineColourId, palette.hairline);
+
+    setColour(juce::ProgressBar::backgroundColourId, palette.panelLow);
+    setColour(juce::ProgressBar::foregroundColourId, palette.accent);
+
+    setColour(juce::ComboBox::backgroundColourId, palette.panelHigh);
+    setColour(juce::ComboBox::textColourId, palette.text);
+    setColour(juce::ComboBox::outlineColourId, palette.hairline);
+    setColour(juce::ComboBox::arrowColourId, palette.accentBright);
+
+    setColour(juce::PopupMenu::backgroundColourId, palette.panelHigh);
+    setColour(juce::PopupMenu::textColourId, palette.text);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, palette.accent);
+    setColour(juce::PopupMenu::highlightedTextColourId, palette.onAccent);
+
+    setColour(juce::TooltipWindow::backgroundColourId, palette.panel);
+    setColour(juce::TooltipWindow::textColourId, palette.text);
 }
 
 int MelodifyLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
 {
-    // The gate marker is drawn against the full-width meter, so its value range
-    // must also use the full width instead of reserving space for a circular thumb.
     if (slider.getName() == "gate")
         return 0;
 
@@ -55,14 +75,14 @@ void MelodifyLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int 
     const float position = juce::jlimit(0.0f, 1.0f, sliderPos);
     const float end = rotaryStartAngle + position * (rotaryEndAngle - rotaryStartAngle);
 
-    // Fine scale marks make the small 0.10-0.20 control easier to read.
     for (int i = 0; i <= 10; ++i)
     {
         const float p = static_cast<float>(i) / 10.0f;
         const float angle = rotaryStartAngle + p * (rotaryEndAngle - rotaryStartAngle);
         const float inner = radius + 1.0f;
         const float outer = radius + ((i % 5) == 0 ? 5.0f : 3.0f);
-        g.setColour(p <= position ? accent.withAlpha(0.8f) : panelHigh.brighter(0.12f));
+        g.setColour(p <= position ? palette.accent.withAlpha(0.85f)
+                                  : palette.hairline.brighter(0.15f));
         g.drawLine(centre.x + std::cos(angle) * inner,
                    centre.y + std::sin(angle) * inner,
                    centre.x + std::cos(angle) * outer,
@@ -70,54 +90,66 @@ void MelodifyLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int 
                    (i % 5) == 0 ? 1.5f : 1.0f);
     }
 
-    // Recessed sweep track and live value arc.
     juce::Path track;
     track.addCentredArc(centre.x, centre.y, radius, radius, 0.0f,
                         rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour(panelHigh);
+    g.setColour(palette.well);
     g.strokePath(track, juce::PathStrokeType(4.5f,
                   juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     juce::Path value;
     value.addCentredArc(centre.x, centre.y, radius, radius, 0.0f,
                         rotaryStartAngle, end, true);
-    g.setColour(accent);
+    g.setColour(palette.accent);
     g.strokePath(value, juce::PathStrokeType(4.5f,
                   juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // LED at the arc tip, sharing the same angle as the knob pointer below so
-    // the indicator and the lit arc always move together in lockstep.
     {
         const float ledX = centre.x + std::cos(end) * radius;
         const float ledY = centre.y + std::sin(end) * radius;
-        g.setColour(accent.withAlpha(0.28f));
+        g.setColour(palette.accent.withAlpha(0.28f));
         g.fillEllipse(ledX - 5.5f, ledY - 5.5f, 11.0f, 11.0f);
-        g.setColour(accentBright);
+        g.setColour(palette.oledAccent);
         g.fillEllipse(ledX - 2.75f, ledY - 2.75f, 5.5f, 5.5f);
     }
 
-    // Machined knob body with a subtle top-to-bottom highlight.
     const float bodyR = juce::jmax(8.0f, radius - 13.0f);
-    juce::ColourGradient bodyGrad(juce::Colour(0xFF383B45), centre.x, centre.y - bodyR,
-                                  juce::Colour(0xFF191B21), centre.x, centre.y + bodyR, false);
+    // Recessed outer well shadow
+    g.setColour(juce::Colours::black.withAlpha(0.32f));
+    g.fillEllipse(centre.x - bodyR - 1.5f, centre.y - bodyR - 1.0f, (bodyR + 1.5f) * 2.0f, (bodyR + 1.5f) * 2.0f);
+
+    // Machined metallic knob body derived from active palette
+    const auto knobTop = palette.isLight ? palette.panelHigh.darker(0.18f) : palette.panelHigh.brighter(0.14f);
+    const auto knobBot = palette.isLight ? palette.panelLow.darker(0.35f) : palette.panelLow.darker(0.28f);
+    juce::ColourGradient bodyGrad(knobTop, centre.x, centre.y - bodyR,
+                                  knobBot, centre.x, centre.y + bodyR, false);
     g.setGradientFill(bodyGrad);
     g.fillEllipse(centre.x - bodyR, centre.y - bodyR, bodyR * 2.0f, bodyR * 2.0f);
-    g.setColour(juce::Colour(0xFF555A66).withAlpha(0.72f));
+    g.setColour(palette.hairline.brighter(0.20f));
     g.drawEllipse(centre.x - bodyR, centre.y - bodyR, bodyR * 2.0f, bodyR * 2.0f, 1.2f);
 
-    // Pointer has a rounded end and remains visible against the recessed body.
+    // Knurled perimeter ticks on physical knob skirt
+    g.setColour(palette.text.withAlpha(0.14f));
+    for (int k = 0; k < 24; ++k)
+    {
+        const float ka = static_cast<float>(k) * juce::MathConstants<float>::twoPi / 24.0f;
+        g.drawLine(centre.x + std::cos(ka) * (bodyR - 2.2f),
+                   centre.y + std::sin(ka) * (bodyR - 2.2f),
+                   centre.x + std::cos(ka) * (bodyR - 0.3f),
+                   centre.y + std::sin(ka) * (bodyR - 0.3f), 0.9f);
+    }
+
     const float pointerOuter = bodyR - 3.0f;
     const float pointerInner = bodyR * 0.32f;
-    g.setColour(accentBright);
+    g.setColour(palette.oledAccent);
     g.drawLine(centre.x + std::cos(end) * pointerInner,
                centre.y + std::sin(end) * pointerInner,
                centre.x + std::cos(end) * pointerOuter,
                centre.y + std::sin(end) * pointerOuter, 2.8f);
 
-    // Centre cap and highlight complete the hardware-style control.
-    g.setColour(juce::Colour(0xFF24272F));
+    g.setColour(palette.well);
     g.fillEllipse(centre.x - 4.0f, centre.y - 4.0f, 8.0f, 8.0f);
-    g.setColour(juce::Colour(0xFF777D89).withAlpha(0.7f));
+    g.setColour(palette.hairline.brighter(0.25f));
     g.drawEllipse(centre.x - 4.0f, centre.y - 4.0f, 8.0f, 8.0f, 0.8f);
 }
 
@@ -137,8 +169,6 @@ void MelodifyLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int 
     const float proportion = juce::jlimit(0.0f, 1.0f,
         static_cast<float>(slider.valueToProportionOfLength(slider.getValue())));
 
-    // Gate hit target covers the full meter, but the visible handle is compact
-    // and aligned with the 8 px confidence fill at y + 22 in the editor.
     if (slider.getName() == "gate")
     {
         const auto bounds = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
@@ -147,10 +177,10 @@ void MelodifyLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int 
         const float markerX = bounds.getX() + proportion * bounds.getWidth();
         const float barCentreY = bounds.getY() + 26.0f;
 
-        g.setColour(accent.withAlpha(0.18f));
+        g.setColour(palette.oledAccent.withAlpha(0.22f));
         g.fillRoundedRectangle(markerX - 5.0f, barCentreY - 10.0f, 10.0f, 20.0f, 4.0f);
 
-        g.setColour(accentBright);
+        g.setColour(palette.oledAccent);
         g.fillRoundedRectangle(markerX - 1.25f, barCentreY - 10.0f, 2.5f, 20.0f, 1.25f);
         g.fillRoundedRectangle(markerX - 3.5f, barCentreY - 10.0f, 7.0f, 4.0f, 2.0f);
         return;
@@ -158,27 +188,28 @@ void MelodifyLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int 
 
     const auto bounds = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
                                                static_cast<float>(width),
-                                               static_cast<float>(height)).reduced(4.0f);
-    const float trackHeight = 6.0f;
-    const float thumbSize = 16.0f;
-    const float thumbRadius = thumbSize * 0.5f;
+                                               static_cast<float>(height)).reduced(2.0f);
+    const float trackThickness = 5.0f;
+    const float thumbW = 12.0f;
+    const float thumbH = 18.0f;
     const bool horizontal = (style == juce::Slider::LinearHorizontal);
 
-    // Reserve thumb travel at both ends. JUCE's sliderPos argument is a pixel
-    // coordinate, not a 0..1 fraction; use the slider's actual value proportion
-    // to keep the track, fill and thumb in the same coordinate system.
     const auto trackBounds = horizontal
-        ? juce::Rectangle<float>(bounds.getX() + thumbRadius,
-                                 bounds.getCentreY() - trackHeight * 0.5f,
-                                 juce::jmax(0.0f, bounds.getWidth() - thumbSize), trackHeight)
-        : juce::Rectangle<float>(bounds.getCentreX() - trackHeight * 0.5f,
-                                 bounds.getY() + thumbRadius, trackHeight,
-                                 juce::jmax(0.0f, bounds.getHeight() - thumbSize));
+        ? juce::Rectangle<float>(bounds.getX() + thumbW * 0.5f,
+                                 bounds.getCentreY() - trackThickness * 0.5f,
+                                 juce::jmax(0.0f, bounds.getWidth() - thumbW), trackThickness)
+        : juce::Rectangle<float>(bounds.getCentreX() - trackThickness * 0.5f,
+                                 bounds.getY() + thumbW * 0.5f, trackThickness,
+                                 juce::jmax(0.0f, bounds.getHeight() - thumbW));
 
-    g.setColour(panelLow);
-    g.fillRoundedRectangle(trackBounds, 3.0f);
-    g.setColour(outline);
-    g.drawRoundedRectangle(trackBounds, 3.0f, 1.0f);
+    // Recessed anodized track slot
+    g.setColour(palette.well);
+    g.fillRoundedRectangle(trackBounds, 2.5f);
+    g.setColour(juce::Colours::white.withAlpha(palette.isLight ? 0.35f : 0.08f));
+    g.drawLine(trackBounds.getX() + 2.0f, trackBounds.getBottom() + 0.5f,
+               trackBounds.getRight() - 2.0f, trackBounds.getBottom() + 0.5f, 1.0f);
+    g.setColour(palette.hairline);
+    g.drawRoundedRectangle(trackBounds, 2.5f, 1.0f);
 
     auto fillBounds = trackBounds;
     if (horizontal)
@@ -192,26 +223,50 @@ void MelodifyLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int 
 
     if (fillBounds.getWidth() > 0.0f && fillBounds.getHeight() > 0.0f)
     {
-        g.setColour(accent);
-        g.fillRoundedRectangle(fillBounds, 3.0f);
+        g.setColour(palette.accent);
+        g.fillRoundedRectangle(fillBounds.reduced(0.5f), 2.0f);
     }
 
+    // Machined metallic fader cap (Stitch hardware look)
     const auto thumbBounds = horizontal
-        ? juce::Rectangle<float>(trackBounds.getX() + proportion * trackBounds.getWidth() - thumbRadius,
-                                 bounds.getCentreY() - thumbRadius, thumbSize, thumbSize)
-        : juce::Rectangle<float>(bounds.getCentreX() - thumbRadius,
-                                 trackBounds.getBottom() - proportion * trackBounds.getHeight() - thumbRadius,
-                                 thumbSize, thumbSize);
+        ? juce::Rectangle<float>(trackBounds.getX() + proportion * trackBounds.getWidth() - thumbW * 0.5f,
+                                 bounds.getCentreY() - thumbH * 0.5f, thumbW, thumbH)
+        : juce::Rectangle<float>(bounds.getCentreX() - thumbH * 0.5f,
+                                 trackBounds.getBottom() - proportion * trackBounds.getHeight() - thumbW * 0.5f,
+                                 thumbH, thumbW);
 
-    g.setColour(accentBright);
-    g.fillEllipse(thumbBounds);
-    g.setColour(outline);
-    g.drawEllipse(thumbBounds, 1.5f);
+    const auto capTop = palette.isLight ? palette.panelHigh : palette.panelHigh.brighter(0.35f);
+    const auto capMid = palette.isLight ? palette.panel : palette.panelHigh;
+    const auto capBot = palette.isLight ? palette.panelLow.darker(0.22f) : palette.panelLow.darker(0.25f);
+    juce::ColourGradient capGrad(capTop, thumbBounds.getX(), thumbBounds.getY(),
+                                 capBot, thumbBounds.getX(), thumbBounds.getBottom(), false);
+    capGrad.addColour(0.48, capMid);
+    capGrad.addColour(0.52, capBot.brighter(0.08f));
+    g.setGradientFill(capGrad);
+    g.fillRoundedRectangle(thumbBounds, 3.0f);
+
+    g.setColour(palette.hairline);
+    g.drawRoundedRectangle(thumbBounds, 3.0f, 1.2f);
+    g.setColour(juce::Colours::white.withAlpha(0.32f));
+    g.drawLine(thumbBounds.getX() + 2.0f, thumbBounds.getY() + 1.2f,
+               thumbBounds.getRight() - 2.0f, thumbBounds.getY() + 1.2f, 1.0f);
+
+    // Center indicator line on fader cap
+    g.setColour(palette.accentBright);
+    if (horizontal)
+        g.drawLine(thumbBounds.getCentreX(), thumbBounds.getY() + 3.0f,
+                   thumbBounds.getCentreX(), thumbBounds.getBottom() - 3.0f, 1.6f);
+    else
+        g.drawLine(thumbBounds.getX() + 3.0f, thumbBounds.getCentreY(),
+                   thumbBounds.getRight() - 3.0f, thumbBounds.getCentreY(), 1.6f);
 }
 
 void MelodifyLookAndFeel::drawLabel(juce::Graphics& g, juce::Label& label)
 {
-    g.setColour(label.findColour(juce::Label::textColourId));
+    const auto col = label.isColourSpecified(juce::Label::textColourId)
+        ? label.findColour(juce::Label::textColourId)
+        : palette.text;
+    g.setColour(col);
     g.setFont(label.getFont());
     g.drawFittedText(label.getText(), label.getLocalBounds(), label.getJustificationType(),
                      juce::jmax(1, static_cast<int>(label.getHeight() / label.getFont().getHeight())));
@@ -224,25 +279,22 @@ void MelodifyLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& 
 {
     juce::ignoreUnused(backgroundColour);
 
-    auto bounds = button.getLocalBounds().toFloat().reduced(1.0f);
+    auto bounds = button.getLocalBounds().toFloat().reduced(0.5f);
+    const bool active = button.getToggleState();
 
-    juce::Colour base = button.getToggleState() ? accent : panel;
-    if (shouldDrawButtonAsDown)
-        base = base.darker(0.2f);
+    juce::Colour base = active ? palette.accent : palette.panelHigh;
+    if (!button.isEnabled())
+        base = palette.panelLow;
+    else if (shouldDrawButtonAsDown)
+        base = base.darker(0.18f);
     else if (shouldDrawButtonAsHighlighted)
-        base = base.brighter(0.1f);
+        base = base.brighter(0.08f);
 
     g.setColour(base);
     g.fillRoundedRectangle(bounds, 6.0f);
 
-    g.setColour(outline);
+    g.setColour(active ? palette.accentBright : palette.hairline);
     g.drawRoundedRectangle(bounds, 6.0f, 1.0f);
-
-    if (shouldDrawButtonAsHighlighted && !shouldDrawButtonAsDown)
-    {
-        g.setColour(juce::Colours::white.withAlpha(0.1f));
-        g.fillRoundedRectangle(bounds.reduced(1.0f), 5.0f);
-    }
 }
 
 void MelodifyLookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& button,
@@ -251,11 +303,42 @@ void MelodifyLookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& bu
 {
     juce::ignoreUnused(shouldDrawButtonAsHighlighted, shouldDrawButtonAsDown);
 
-    auto bounds = button.getLocalBounds().toFloat().reduced(2.0f);
-    g.setColour(button.getToggleState() ? onAccent : text);
-    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+    auto bounds = button.getLocalBounds().toFloat().reduced(4.0f, 2.0f);
+    juce::Colour col = button.getToggleState() ? palette.onAccent : palette.text;
+    if (!button.isEnabled())
+        col = palette.outline;
+
+    g.setColour(col);
+    g.setFont(Ui::sansFont(11.5f, juce::Font::bold));
     g.drawFittedText(button.getButtonText(), bounds.toNearestInt(),
                      juce::Justification::centred, 1);
+}
+
+void MelodifyLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool isButtonDown,
+                                       int buttonX, int buttonY, int buttonW, int buttonH,
+                                       juce::ComboBox& box)
+{
+    juce::ignoreUnused(isButtonDown, buttonX, buttonY, buttonW, buttonH);
+    const auto bounds = juce::Rectangle<float>(0.0f, 0.0f,
+                                               static_cast<float>(width),
+                                               static_cast<float>(height)).reduced(0.5f);
+
+    g.setColour(palette.panelHigh);
+    g.fillRoundedRectangle(bounds, 6.0f);
+    g.setColour(box.hasKeyboardFocus(true) ? palette.accent : palette.hairline);
+    g.drawRoundedRectangle(bounds, 6.0f, 1.0f);
+
+    const float cx = static_cast<float>(width) - 12.0f;
+    const float cy = static_cast<float>(height) * 0.5f;
+    juce::Path arrow;
+    arrow.addTriangle(cx - 3.5f, cy - 2.0f, cx + 3.5f, cy - 2.0f, cx, cy + 2.5f);
+    g.setColour(palette.textDim);
+    g.fillPath(arrow);
+}
+
+juce::Font MelodifyLookAndFeel::getComboBoxFont(juce::ComboBox&)
+{
+    return Ui::sansFont(11.5f, juce::Font::plain);
 }
 
 void MelodifyLookAndFeel::drawProgressBar(juce::Graphics& g, juce::ProgressBar& progressBar,
@@ -268,15 +351,15 @@ void MelodifyLookAndFeel::drawProgressBar(juce::Graphics& g, juce::ProgressBar& 
                                          static_cast<float>(width),
                                          static_cast<float>(height)).reduced(2.0f);
 
-    g.setColour(panelLow);
+    g.setColour(palette.well);
     g.fillRoundedRectangle(bounds, 3.0f);
-    g.setColour(outline);
+    g.setColour(palette.hairline);
     g.drawRoundedRectangle(bounds, 3.0f, 1.0f);
 
     if (progress > 0.0)
     {
-        auto fillBounds = bounds.withWidth(static_cast<float>(bounds.getWidth() * progress));
-        g.setColour(accent);
+        auto fillBounds = bounds.withWidth(static_cast<float>(bounds.getWidth() * juce::jlimit(0.0, 1.0, progress)));
+        g.setColour(palette.accent);
         g.fillRoundedRectangle(fillBounds, 3.0f);
     }
 }

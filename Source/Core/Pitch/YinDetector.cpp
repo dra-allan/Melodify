@@ -19,6 +19,7 @@ bool YinDetector::prepare(const EngineConfiguration& config)
     confidenceThreshold_ = config.confidenceThreshold;
     yinThreshold_ = config.yinThreshold;
     pitchSmoothingMs_ = config.pitchSmoothingMs;
+    referenceA4Hz_ = std::clamp(config.referenceA4Hz, 430.0f, 450.0f);
 
     // Allocate for the worst case (lowest allowed pitch = 40 Hz) so that later
     // re-configuration from the audio thread (e.g. a minFrequency change) only
@@ -57,8 +58,8 @@ bool YinDetector::process(const float* input, int numSamples,
     outFrame.samplePosition = metadata.samplePosition;
     outFrame.midiChannel = 1;
 
-    // Silence gate
-    if (rms < 0.001f)
+    // Silence gate (-66 dB)
+    if (rms < 0.0005f)
     {
         outFrame.reset();
         outFrame.rms = rms;
@@ -117,6 +118,19 @@ bool YinDetector::process(const float* input, int numSamples,
         return false;
     }
 
+    // Bassy/low-voice sub-octave check: only prefer 2*bestTau if bestTau was a shallow
+    // harmonic dip (>0.10) and 2*bestTau is strictly much deeper (< 0.45 * cmndf_[bestTau]).
+    const int doubleTau = bestTau * 2;
+    if (doubleTau + 1 < maxLag && doubleTau <= maxPeriodSamples_
+        && cmndf_[bestTau] > 0.10f
+        && cmndf_[doubleTau] < cmndf_[bestTau] * 0.45f)
+    {
+        int subTau = doubleTau;
+        while (subTau + 1 < maxLag && cmndf_[subTau + 1] < cmndf_[subTau])
+            ++subTau;
+        bestTau = subTau;
+    }
+
     // Parabolic interpolation
     const float a = cmndf_[bestTau - 1], b = cmndf_[bestTau], c = cmndf_[bestTau + 1];
     const float denom = a - 2.0f * b + c;
@@ -124,11 +138,11 @@ bool YinDetector::process(const float* input, int numSamples,
 
     const float freqHz = static_cast<float>(sampleRate_) / (bestTau + shift);
 
-    // Confidence: combine CMNDF depth with signal energy
-    // CMNDF depth (1-b) measures periodicity; RMS measures signal energy
-    // Both must be strong for reliable pitch detection
-    float yinConfidence = std::clamp(1.0f - b, 0.0f, 1.0f);
-    float energyConfidence = std::min(1.0f, rms * 10.0f);  // RMS ~0.1 -> 1.0 confidence
+    // Confidence: combine CMNDF depth with logarithmic dB signal energy so soft
+    // vowels (aa ee ii oo uu at -52..-46 dB) track reliably while noise floor (<-64 dB) stays gated.
+    const float yinConfidence = std::clamp(1.0f - b, 0.0f, 1.0f);
+    const float db = 20.0f * std::log10(std::max(rms, 1.0e-6f));
+    const float energyConfidence = std::clamp((db + 64.0f) / 18.0f, 0.0f, 1.0f);
     const float confidence = std::clamp(yinConfidence * energyConfidence, 0.0f, 1.0f);
 
     // Fill output frame
@@ -190,12 +204,12 @@ float YinDetector::calculateRMS(const float* input, int numSamples)
 float YinDetector::frequencyToMidiNote(float freqHz) const noexcept
 {
     if (freqHz <= 0.0f) return -1.0f;
-    return 69.0f + 12.0f * std::log2(freqHz / 440.0f);
+    return 69.0f + 12.0f * std::log2(freqHz / referenceA4Hz_);
 }
 
 float YinDetector::midiNoteToFrequency(int midiNote) const noexcept
 {
-    return 440.0f * std::pow(2.0f, (midiNote - 69) / 12.0f);
+    return referenceA4Hz_ * std::pow(2.0f, (midiNote - 69) / 12.0f);
 }
 
 } // namespace Melodify

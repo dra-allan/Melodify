@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <regex>
 #include <vector>
 
 namespace
@@ -279,5 +280,69 @@ TEST_CASE("A stalled take can be sealed from the message thread", "[take][transp
 
     const auto file = harness.processor.writeTakeMidiFile();
     REQUIRE(file.existsAsFile());
+    file.deleteFile();
+}
+
+TEST_CASE("Take MIDI files use YYYYMMDD-HHMMSS naming and avoid same-second collisions",
+          "[take][filename]")
+{
+    auto recordOneA3Take = []() -> juce::File
+    {
+        Harness harness;
+        harness.processor.startTakeRecording();
+        REQUIRE(harness.processUntilNoteOn(220.0, 220));
+        for (int i = 0; i < 8; ++i)
+        {
+            harness.fillTone(220.0);
+            harness.process();
+        }
+        harness.processor.stopTakeRecording();
+        harness.fillSilence();
+        harness.process();
+        REQUIRE(harness.processor.isTakeReady());
+        return harness.processor.writeTakeMidiFile();
+    };
+
+    const auto file1 = recordOneA3Take();
+    const auto file2 = recordOneA3Take();
+
+    REQUIRE(file1.existsAsFile());
+    REQUIRE(file2.existsAsFile());
+    REQUIRE(file1 != file2);
+
+    const std::regex pattern("^Melodify-Take-\\d{8}-\\d{6}-A3(-\\d+)?\\.mid$");
+    REQUIRE(std::regex_match(file1.getFileName().toStdString(), pattern));
+    REQUIRE(std::regex_match(file2.getFileName().toStdString(), pattern));
+
+    file1.deleteFile();
+    file2.deleteFile();
+}
+
+TEST_CASE("Recorded take exports full chords when Chords are enabled", "[take][chords]")
+{
+    Harness harness;
+    auto& apvts = harness.processor.getAPVTS();
+    if (auto* p = apvts.getParameter(ParameterIDs::chordEnable))
+        p->setValueNotifyingHost(1.0f);
+    if (auto* p = apvts.getParameter(ParameterIDs::chordMode))
+        p->setValueNotifyingHost(p->convertTo0to1(1.0f)); // Triads
+
+    harness.processor.startTakeRecording();
+    REQUIRE(harness.processUntilNoteOn(220.0, 220));
+    for (int i = 0; i < 8; ++i)
+    {
+        harness.fillTone(220.0);
+        harness.process();
+    }
+    harness.processor.stopTakeRecording();
+    harness.fillSilence();
+    harness.process();
+
+    REQUIRE(harness.processor.isTakeReady());
+    const auto file = harness.processor.writeTakeMidiFile();
+    REQUIRE(file.existsAsFile());
+
+    const auto spans = readNoteSpans(file);
+    REQUIRE(spans.size() == 3); // A3 triad = 3 notes exported
     file.deleteFile();
 }

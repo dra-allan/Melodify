@@ -129,6 +129,8 @@ void StreamingPitchPipeline::snapshotConfig(const EngineConfiguration& config) n
     cfgVelocitySens_ = config.velocitySensitivity;
     cfgVelocityOffset_ = config.velocityOffset;
     cfgMidiChannel_ = config.midiChannel;
+    cfgReferenceA4Hz_ = config.referenceA4Hz;
+    cfgPitchStickiness_ = config.pitchStickiness;
 }
 
 bool StreamingPitchPipeline::configMatches(const EngineConfiguration& config) const noexcept
@@ -144,7 +146,9 @@ bool StreamingPitchPipeline::configMatches(const EngineConfiguration& config) co
         && cfgMinDuration_ == config.minNoteDurationMs
         && cfgVelocitySens_ == config.velocitySensitivity
         && cfgVelocityOffset_ == config.velocityOffset
-        && cfgMidiChannel_ == config.midiChannel;
+        && cfgMidiChannel_ == config.midiChannel
+        && cfgReferenceA4Hz_ == config.referenceA4Hz
+        && cfgPitchStickiness_ == config.pitchStickiness;
 }
 
 } // namespace Melodify

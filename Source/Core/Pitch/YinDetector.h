@@ -41,6 +41,7 @@ private:
     float confidenceThreshold_ = 0.80f;
     float yinThreshold_ = 0.15f;
     float pitchSmoothingMs_ = 30.0f;
+    float referenceA4Hz_ = 440.0f;
 
     // --- Pre-allocated buffers ---
     std::vector<float> yinBuffer_;

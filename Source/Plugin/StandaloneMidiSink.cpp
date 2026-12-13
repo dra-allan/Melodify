@@ -25,10 +25,8 @@ StandaloneMidiSink::~StandaloneMidiSink()
     output.reset();
 }
 
-void StandaloneMidiSink::pushNoteOn(int channel, int note, int velocity) noexcept
+void StandaloneMidiSink::push3Bytes(std::uint8_t b0, std::uint8_t b1, std::uint8_t b2) noexcept
 {
-    const auto status = static_cast<std::uint8_t>(0x90 | ((channel - 1) & 0x0f));
-
     int start1 = 0, size1 = 0, start2 = 0, size2 = 0;
     fifo.prepareToWrite(1, start1, size1, start2, size2);
 
@@ -40,33 +38,42 @@ void StandaloneMidiSink::pushNoteOn(int channel, int note, int velocity) noexcep
         return; // FIFO full: drop rather than block the audio thread.
 
     slot->size = 3;
-    slot->data[0] = status;
-    slot->data[1] = static_cast<std::uint8_t>(note & 0x7f);
-    slot->data[2] = static_cast<std::uint8_t>(velocity & 0x7f);
+    slot->data[0] = b0;
+    slot->data[1] = b1;
+    slot->data[2] = b2;
 
     fifo.finishedWrite(1);
+}
+
+void StandaloneMidiSink::pushNoteOn(int channel, int note, int velocity) noexcept
+{
+    const auto status = static_cast<std::uint8_t>(0x90 | ((channel - 1) & 0x0f));
+    push3Bytes(status,
+               static_cast<std::uint8_t>(note & 0x7f),
+               static_cast<std::uint8_t>(velocity & 0x7f));
 }
 
 void StandaloneMidiSink::pushNoteOff(int channel, int note) noexcept
 {
     const auto status = static_cast<std::uint8_t>(0x80 | ((channel - 1) & 0x0f));
+    push3Bytes(status, static_cast<std::uint8_t>(note & 0x7f), 0);
+}
 
-    int start1 = 0, size1 = 0, start2 = 0, size2 = 0;
-    fifo.prepareToWrite(1, start1, size1, start2, size2);
+void StandaloneMidiSink::pushControlChange(int channel, int ccNumber, int value) noexcept
+{
+    const auto status = static_cast<std::uint8_t>(0xB0 | ((channel - 1) & 0x0f));
+    push3Bytes(status,
+               static_cast<std::uint8_t>(ccNumber & 0x7f),
+               static_cast<std::uint8_t>(value & 0x7f));
+}
 
-    Event* slot = nullptr;
-    if (size1 > 0)      slot = &ring[static_cast<size_t>(start1)];
-    else if (size2 > 0) slot = &ring[static_cast<size_t>(start2)];
-
-    if (slot == nullptr)
-        return;
-
-    slot->size = 3;
-    slot->data[0] = status;
-    slot->data[1] = static_cast<std::uint8_t>(note & 0x7f);
-    slot->data[2] = 0;
-
-    fifo.finishedWrite(1);
+void StandaloneMidiSink::pushPitchBend(int channel, int value14Bit) noexcept
+{
+    const auto status = static_cast<std::uint8_t>(0xE0 | ((channel - 1) & 0x0f));
+    const int clamped = value14Bit < 0 ? 0 : (value14Bit > 16383 ? 16383 : value14Bit);
+    push3Bytes(status,
+               static_cast<std::uint8_t>(clamped & 0x7f),
+               static_cast<std::uint8_t>((clamped >> 7) & 0x7f));
 }
 
 void StandaloneMidiSink::requestFlush(int note, int channel) noexcept

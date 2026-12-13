@@ -26,8 +26,8 @@ struct EngineConfiguration
     float maxFrequencyHz = 1100.0f;     ///< Maximum detectable frequency Hz [800, 2000]
 
     // --- Pitch detection quality ---
-    float confidenceThreshold = 0.80f;  ///< Minimum confidence [0.0, 1.0]
-    float yinThreshold = 0.15f;         ///< YIN CMNDF dip threshold [0.10, 0.20] (1 - this = periodicity gate)
+    float confidenceThreshold = 0.60f;  ///< Minimum confidence [0.0, 1.0]
+    float yinThreshold = 0.17f;         ///< YIN CMNDF dip threshold [0.10, 0.28] (1 - this = periodicity gate)
     float pitchSmoothingMs = 30.0f;     ///< Temporal smoothing window ms [0, 100]
 
     // --- Note lifecycle ---
@@ -47,8 +47,10 @@ struct EngineConfiguration
 
     // --- Scale / Harmony ---
     bool enableScaleLock = false;       ///< Quantize to scale
+    float pitchStickiness = 70.0f;      ///< Pitch hold stickiness [0, 100]%
     std::string scaleName = "chromatic";///< Scale identifier
     int scaleRoot = 60;                 ///< Scale root MIDI note [0, 127]
+    float referenceA4Hz = 440.0f;       ///< Concert A4 reference tuning Hz [430, 450]
     bool enableHarmony = false;         ///< Enable harmony generation
     std::vector<int> harmonyIntervals;  ///< Harmony intervals in semitones
 
@@ -80,7 +82,7 @@ struct EngineConfiguration
         if (inputGainDb < -48.0f) inputGainDb = -48.0f;
         if (inputGainDb > 24.0f) inputGainDb = 24.0f;
         if (yinThreshold < 0.10f) yinThreshold = 0.10f;
-        if (yinThreshold > 0.20f) yinThreshold = 0.20f;
+        if (yinThreshold > 0.28f) yinThreshold = 0.28f;
         if (pitchSmoothingMs < 0.0f) pitchSmoothingMs = 0.0f;
         if (pitchSmoothingMs > 100.0f) pitchSmoothingMs = 100.0f;
         if (noteOnThresholdMs < 5.0f) noteOnThresholdMs = 5.0f;
@@ -91,6 +93,8 @@ struct EngineConfiguration
         if (midiChannel > 16) midiChannel = 16;
         if (pitchBendRangeSemitones < 0) pitchBendRangeSemitones = 0;
         if (pitchBendRangeSemitones > 24) pitchBendRangeSemitones = 24;
+        if (referenceA4Hz < 430.0f) referenceA4Hz = 430.0f;
+        if (referenceA4Hz > 450.0f) referenceA4Hz = 450.0f;
     }
 
     [[nodiscard]] EngineConfiguration withDefaults() const noexcept

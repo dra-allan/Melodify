@@ -36,3 +36,15 @@ Makefile
 
 # Fetched by Tools/fetch_soundfont.py, not committed
 /Melodify/Assets/SoundFont/
+
+# Large ONNX model binaries are fetched locally, not committed (see Models/README.md).
+# LICENSE / README / NOTICE files stay tracked.
+/Models/demucs/*.onnx
+/Models/piano/*.onnx
+/Models/yamnet/*.onnx
+/Models/guitar/*.onnx
+/Models/guitar/*.onnx.data
+/Models/basic_pitch/*.onnx
+
+# new benchmark corpus audio (commercial sample packs) - not committed
+Tests/PolyCorpus2/audio/

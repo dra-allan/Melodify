@@ -102,6 +102,8 @@ private:
     float cfgVelocitySens_ = -1.0f;
     int cfgVelocityOffset_ = 0;
     int cfgMidiChannel_ = -1;
+    float cfgReferenceA4Hz_ = 440.0f;
+    float cfgPitchStickiness_ = 70.0f;
 
     YinDetector yinDetector_;
     NoteStateMachine noteStateMachine_;

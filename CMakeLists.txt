@@ -95,6 +95,12 @@ if (TARGET juce::juce_audio_utils)
         Source/Plugin/MelodifyAudioProcessorEditor.cpp
         Source/Plugin/MelodifyParameters.cpp
         Source/Plugin/MelodifyLookAndFeel.cpp
+        Source/Plugin/MelodifyTheme.cpp
+        Source/Plugin/PlayView.cpp
+        Source/Plugin/TriggersView.cpp
+        Source/Plugin/ScaleKeyView.cpp
+        Source/Plugin/MidiMatrixView.cpp
+        Source/Plugin/SettingsView.cpp
         Source/Plugin/StandaloneMidiSink.cpp
     )
 
@@ -119,6 +125,12 @@ if (BUILD_UNIT_TESTS AND TARGET Catch2::Catch2WithMain AND TARGET Melodify)
         Source/Plugin/MelodifyAudioProcessorEditor.cpp
         Source/Plugin/MelodifyParameters.cpp
         Source/Plugin/MelodifyLookAndFeel.cpp
+        Source/Plugin/MelodifyTheme.cpp
+        Source/Plugin/PlayView.cpp
+        Source/Plugin/TriggersView.cpp
+        Source/Plugin/ScaleKeyView.cpp
+        Source/Plugin/MidiMatrixView.cpp
+        Source/Plugin/SettingsView.cpp
     )
     target_include_directories(MelodifyPluginTests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/Source/Core

@@ -2,11 +2,45 @@
 #include "MelodifyAudioProcessorEditor.h"
 #include "Takes/TakeMusicalizer.h"
 
+#include <juce_audio_formats/juce_audio_formats.h>
+
 #include <algorithm>
 #include <cmath>
 
 namespace Melodify
 {
+
+void MelodifyAudioProcessor::BiquadState::setLowPass(double sr, float cutoffHz, float q) noexcept
+{
+    const float fs = static_cast<float>(sr > 0.0 ? sr : 44100.0);
+    const float w0 = 2.0f * juce::MathConstants<float>::pi * cutoffHz / fs;
+    const float cosW0 = std::cos(w0);
+    const float sinW0 = std::sin(w0);
+    const float alpha = sinW0 / (2.0f * q);
+    const float a0 = 1.0f + alpha;
+
+    b0 = ((1.0f - cosW0) * 0.5f) / a0;
+    b1 = (1.0f - cosW0) / a0;
+    b2 = b0;
+    a1 = (-2.0f * cosW0) / a0;
+    a2 = (1.0f - alpha) / a0;
+}
+
+void MelodifyAudioProcessor::BiquadState::setHighPass(double sr, float cutoffHz, float q) noexcept
+{
+    const float fs = static_cast<float>(sr > 0.0 ? sr : 44100.0);
+    const float w0 = 2.0f * juce::MathConstants<float>::pi * cutoffHz / fs;
+    const float cosW0 = std::cos(w0);
+    const float sinW0 = std::sin(w0);
+    const float alpha = sinW0 / (2.0f * q);
+    const float a0 = 1.0f + alpha;
+
+    b0 = ((1.0f + cosW0) * 0.5f) / a0;
+    b1 = -(1.0f + cosW0) / a0;
+    b2 = b0;
+    a1 = (-2.0f * cosW0) / a0;
+    a2 = (1.0f - alpha) / a0;
+}
 
 MelodifyAudioProcessor::MelodifyAudioProcessor()
     : AudioProcessor(BusesProperties()
@@ -34,14 +68,54 @@ void MelodifyAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
     updateConfigFromParams();
 
     pipeline.prepare(sampleRate, engineConfig);
+    highBandConfig = engineConfig;
+    highBandConfig.minFrequencyHz = 240.0f;
+    highBandConfig.maxFrequencyHz = 2000.0f;
+    highBandPipeline.prepare(sampleRate, highBandConfig);
+    lowBandFilter.setLowPass(sampleRate, 260.0f);
+    lowBandFilter.reset();
+    highBandFilter.setHighPass(sampleRate, 260.0f);
+    highBandFilter.reset();
+    polyDetector.prepare(sampleRate);
+    expressionEngine.prepare(sampleRate, engineConfig.expressionSmoothingMs);
+    liveKeyDetector.reset();
+    transientDetector.prepare(sampleRate);
+    for (int i = 0; i < TransientDetector::kNumSlots; ++i)
+    {
+        uiTriggerTakeCounts[static_cast<size_t>(i)].store(transientDetector.slot(i).takeCount);
+        uiTriggerMidiNotes[static_cast<size_t>(i)].store(transientDetector.slot(i).midiNote);
+        uiTriggerVelSens[static_cast<size_t>(i)].store(transientDetector.slot(i).velocitySensitive);
+    }
+    for (auto& pv : previewVoices)
+        pv = PreviewVoice{};
+    lastChordCenterMidi = 60;
+    polyRing.fill(0.0f);
+    polyRingFill = 0;
+    polyHopAccum = 0;
+    lastSentCc = { -1, -1, -1, -1 };
+    lastSentPitchBend = -1;
 
     // Preallocate for a generous max block so the audio thread never reallocates.
-    monoScratch.assign(static_cast<size_t>(juce::jmax(samplesPerBlock, 8192)), 0.0f);
+    const size_t scratchLen = static_cast<size_t>(juce::jmax(samplesPerBlock, 8192));
+    monoScratch.assign(scratchLen, 0.0f);
+    lowScratch.assign(scratchLen, 0.0f);
+    highScratch.assign(scratchLen, 0.0f);
 
     lastNote = -1;
     lastChannel = engineConfig.midiChannel;
     activeNote = -1;
     activeChannel = engineConfig.midiChannel;
+    activeChordNotes = { -1, -1, -1, -1 };
+    activeChordCount = 0;
+    lastQuantizedNote = -1;
+    activeLowNote = -1;
+    activeHighNote = -1;
+    lastQuantizedLowNote = -1;
+    lastQuantizedHighNote = -1;
+    silenceSamplesAccum = 0;
+    for (auto& a : uiActiveChordNotes)
+        a.store(-1);
+    uiActiveChordCount.store(0);
     pendingNoteOff = false;
     uiCurrentNote.store(-1);
     uiLastNote.store(-1);
@@ -66,7 +140,17 @@ void MelodifyAudioProcessor::releaseResources()
     // Device stop / audio device change: ask the drain thread to release any
     // held note (non-blocking; never called on the audio thread).
     if (midiSink != nullptr)
-        midiSink->requestFlush(activeNote, activeChannel);
+    {
+        if (activeChordCount > 0)
+        {
+            for (int i = 0; i < activeChordCount; ++i)
+                midiSink->requestFlush(activeChordNotes[static_cast<size_t>(i)], activeChannel);
+        }
+        else
+        {
+            midiSink->requestFlush(activeNote, activeChannel);
+        }
+    }
 #endif
     // Make the next block (if audio restarts) also emit the note-off to the host.
     pendingNoteOff = true;
@@ -75,6 +159,21 @@ void MelodifyAudioProcessor::releaseResources()
 void MelodifyAudioProcessor::reset()
 {
     pipeline.reset();
+    highBandPipeline.reset();
+    lowBandFilter.reset();
+    highBandFilter.reset();
+    polyDetector.reset();
+    expressionEngine.reset();
+    liveKeyDetector.reset();
+    transientDetector.reset();
+    for (auto& pv : previewVoices)
+        pv = PreviewVoice{};
+    lastChordCenterMidi = 60;
+    polyRing.fill(0.0f);
+    polyRingFill = 0;
+    polyHopAccum = 0;
+    lastSentCc = { -1, -1, -1, -1 };
+    lastSentPitchBend = -1;
     uiCurrentNote.store(-1);
     uiLastNote.store(-1);
     uiConfidence.store(0.0f);
@@ -84,7 +183,18 @@ void MelodifyAudioProcessor::reset()
     uiLastVelocity.store(0);
     uiNoteOnCount.store(0);
     uiNoteOffCount.store(0);
+    for (auto& a : uiActiveChordNotes)
+        a.store(-1);
+    uiActiveChordCount.store(0);
     activeNote = -1;
+    activeChordNotes = { -1, -1, -1, -1 };
+    activeChordCount = 0;
+    lastQuantizedNote = -1;
+    activeLowNote = -1;
+    activeHighNote = -1;
+    lastQuantizedLowNote = -1;
+    lastQuantizedHighNote = -1;
+    silenceSamplesAccum = 0;
     pendingNoteOff = true;
     resetTakeState();
 }
@@ -103,13 +213,30 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
     if (static_cast<int>(monoScratch.size()) < numSamples)
         monoScratch.resize(static_cast<size_t>(numSamples));
+    if (static_cast<int>(lowScratch.size()) < numSamples)
+        lowScratch.resize(static_cast<size_t>(numSamples));
+    if (static_cast<int>(highScratch.size()) < numSamples)
+        highScratch.resize(static_cast<size_t>(numSamples));
 
     if (pendingNoteOff)
     {
-        if (activeNote >= 0)
+        if (activeChordCount > 0)
+        {
+            for (int i = 0; i < activeChordCount; ++i)
+            {
+                const int n = activeChordNotes[static_cast<size_t>(i)];
+                if (n >= 0)
+                    emitNote(midiBuffer, activeChannel, n, 0, 0, false);
+            }
+        }
+        else if (activeNote >= 0)
+        {
             emitNote(midiBuffer, activeChannel, activeNote, 0, 0, false);
+        }
         pendingNoteOff = false;
         activeNote = -1;
+        activeChordNotes = { -1, -1, -1, -1 };
+        activeChordCount = 0;
     }
 
     if (numChannels == 0)
@@ -135,7 +262,43 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         }
     }
 
+    if (keyResetRequested.exchange(false))
+    {
+        liveKeyDetector.reset();
+        uiDetectedKeyValid.store(false);
+        uiDetectedKeyConf.store(0);
+    }
+
+    const int srcMode = apvts.getRawParameterValue(ParameterIDs::sourceMode) != nullptr
+                      ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::sourceMode)->load())
+                      : 0;
+    const float ghostCleanupPct = apvts.getRawParameterValue(ParameterIDs::ghostCleanup) != nullptr
+                                ? apvts.getRawParameterValue(ParameterIDs::ghostCleanup)->load()
+                                : 50.0f;
+    const float cleanupNorm = juce::jlimit(-1.0f, 1.0f, (ghostCleanupPct - 50.0f) / 50.0f);
+
     updateConfigFromParams();
+    // Apply dynamic Ghost Cleanup scaling to note-on/duration/confidence thresholds
+    engineConfig.noteOnThresholdMs = juce::jlimit(5.0f, 120.0f,
+        engineConfig.noteOnThresholdMs * (1.0f + 0.55f * cleanupNorm));
+    engineConfig.minNoteDurationMs = juce::jlimit(10.0f, 220.0f,
+        engineConfig.minNoteDurationMs * (1.0f + 0.65f * cleanupNorm));
+    engineConfig.confidenceThreshold = juce::jlimit(0.05f, 0.95f,
+        engineConfig.confidenceThreshold + 0.12f * cleanupNorm);
+
+    if (srcMode == 1) // Instrument mode: full-band primary (40-2000 Hz) + high-band secondary (300-2000 Hz)
+    {
+        engineConfig.minFrequencyHz = 40.0f;
+        engineConfig.maxFrequencyHz = 2000.0f;
+        engineConfig.noteOnThresholdMs = std::min(engineConfig.noteOnThresholdMs, 15.0f + 12.0f * std::max(0.0f, cleanupNorm));
+        engineConfig.noteOffThresholdMs = std::min(engineConfig.noteOffThresholdMs, 55.0f);
+        engineConfig.yinThreshold = std::max(engineConfig.yinThreshold, 0.22f);
+
+        highBandConfig = engineConfig;
+        highBandConfig.minFrequencyHz = 300.0f;
+        highBandConfig.maxFrequencyHz = 2000.0f;
+        highBandPipeline.setConfiguration(highBandConfig);
+    }
     pipeline.setConfiguration(engineConfig); // allocation-free re-prepare
 
     // Pre-detector gain. Confidence is the product of periodicity and signal
@@ -229,6 +392,62 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                   blockBarStartPpq, blockBeatsPerBar,
                   blockTimeSigNumerator, blockTimeSigDenominator);
 
+    // --- Auto Capture: start on input, seal on silence (live / standalone) ---
+    if (autoCaptureEnabled.load(std::memory_order_relaxed))
+    {
+        const double autoSr = getSampleRate() > 0.0 ? getSampleRate() : 44100.0;
+        double sumSq = 0.0;
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float x = monoScratch[static_cast<size_t>(i)];
+            sumSq += static_cast<double>(x) * x;
+        }
+        const float blockRms = static_cast<float>(std::sqrt(sumSq / static_cast<double>(numSamples)));
+        const bool loud = blockRms >= juce::Decibels::decibelsToGain(kAutoCaptureThresholdDb);
+        const int64_t onRequired = static_cast<int64_t>(0.025 * autoSr);
+        const int64_t silenceRequired = static_cast<int64_t>(0.600 * autoSr);
+        const auto autoState = takeState.load(std::memory_order_relaxed);
+
+        if ((autoState == TakeState::idle || autoState == TakeState::ready) && !hostPlaying)
+        {
+            autoCaptureSilenceSamples.store(0, std::memory_order_relaxed);
+            if (loud)
+            {
+                const int64_t on = autoCaptureOnSamples.load(std::memory_order_relaxed) + numSamples;
+                autoCaptureOnSamples.store(on, std::memory_order_relaxed);
+                if (on >= onRequired)
+                {
+                    beginTake(blockStartSample, blockPpq, blockBpm, ppqValid,
+                              blockBarStartPpq, blockBeatsPerBar,
+                              blockTimeSigNumerator, blockTimeSigDenominator);
+                    autoCaptureOnSamples.store(0, std::memory_order_relaxed);
+                }
+            }
+            else
+            {
+                autoCaptureOnSamples.store(0, std::memory_order_relaxed);
+            }
+        }
+        else if (autoState == TakeState::recording && !hostPlaying)
+        {
+            autoCaptureOnSamples.store(0, std::memory_order_relaxed);
+            if (!loud)
+            {
+                const int64_t quiet = autoCaptureSilenceSamples.load(std::memory_order_relaxed) + numSamples;
+                autoCaptureSilenceSamples.store(quiet, std::memory_order_relaxed);
+                if (quiet >= silenceRequired)
+                {
+                    endTake(blockEndSample, blockPpq);
+                    autoCaptureSilenceSamples.store(0, std::memory_order_relaxed);
+                }
+            }
+            else
+            {
+                autoCaptureSilenceSamples.store(0, std::memory_order_relaxed);
+            }
+        }
+    }
+
     // A DAW transport stop closes the take at the stop boundary. The next
     // block is not needed, so this happens before the detector runs.
     if (takeState.load(std::memory_order_relaxed) == TakeState::recording
@@ -250,54 +469,464 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                    * (takeBpm / 60.0);
     };
 
-    NoteEvent events[32];
-    const int numEvents = pipeline.process(monoScratch.data(), numSamples, events, 32);
+    // Reset KeyDetector whenever playback starts/restarts or loops backward
+    if (transportAvailable
+        && ((!wasHostPlaying && hostPlaying)
+            || (ppqValid && lastHostPpqValid && blockPpq < lastHostPpq - 0.25)))
+    {
+        liveKeyDetector.reset();
+        uiDetectedKeyValid.store(false);
+        uiDetectedKeyConf.store(0);
+        observedPitchMask.store(0);
+    }
+
+    // Gentle decay after prolonged silence (~2.5s) in live mode so new phrases adapt cleanly
+    {
+        double sumSq = 0.0;
+        for (int i = 0; i < numSamples; ++i)
+            sumSq += static_cast<double>(monoScratch[static_cast<size_t>(i)]) * monoScratch[static_cast<size_t>(i)];
+        const float blockRms = static_cast<float>(std::sqrt(sumSq / static_cast<double>(numSamples)));
+        if (blockRms < 0.002f)
+        {
+            silenceSamplesAccum += numSamples;
+            const int sr = static_cast<int>(getSampleRate() > 0.0 ? getSampleRate() : 44100.0);
+            if (silenceSamplesAccum > sr * 2.5)
+            {
+                liveKeyDetector.decay(0.85f);
+                silenceSamplesAccum = sr * 2; // decay periodically while silent
+            }
+        }
+        else
+        {
+            silenceSamplesAccum = 0;
+        }
+    }
+
     const bool capturingTake = takeState.load(std::memory_order_relaxed) == TakeState::recording;
 
-    for (int i = 0; i < numEvents; ++i)
+    const bool scaleLockOn = apvts.getRawParameterValue(ParameterIDs::scaleLock) != nullptr
+                           && apvts.getRawParameterValue(ParameterIDs::scaleLock)->load() >= 0.5f;
+    const int scaleRootPc = apvts.getRawParameterValue(ParameterIDs::scaleRoot) != nullptr
+                          ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleRoot)->load())
+                          : 9;
+    const auto scaleTypeVal = static_cast<ScaleType>(
+        apvts.getRawParameterValue(ParameterIDs::scaleType) != nullptr
+            ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleType)->load())
+            : 2);
+    const uint16_t activeMask = ScaleEngine::getScaleMask(scaleTypeVal, scaleRootPc,
+                                                          customScaleMask.load(std::memory_order_relaxed));
+    const int stickinessPct = apvts.getRawParameterValue(ParameterIDs::scaleStickiness) != nullptr
+                            ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleStickiness)->load())
+                            : 70;
+    const bool chordsOn = apvts.getRawParameterValue(ParameterIDs::chordEnable) != nullptr
+                        && apvts.getRawParameterValue(ParameterIDs::chordEnable)->load() >= 0.5f;
+    const auto chordModeVal = chordsOn
+        ? static_cast<ChordMode>(
+              apvts.getRawParameterValue(ParameterIDs::chordMode) != nullptr
+                  ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::chordMode)->load())
+                  : 1)
+        : ChordMode::Off;
+    const bool velSensOn = apvts.getRawParameterValue(ParameterIDs::velocityEnable) == nullptr
+                         || apvts.getRawParameterValue(ParameterIDs::velocityEnable)->load() >= 0.5f;
+    const int fixedVelVal = apvts.getRawParameterValue(ParameterIDs::fixedVelocity) != nullptr
+                          ? juce::jlimit(1, 127, static_cast<int>(apvts.getRawParameterValue(ParameterIDs::fixedVelocity)->load()))
+                          : 100;
+    const bool voiceLeadOn = apvts.getRawParameterValue(ParameterIDs::chordVoiceLead) == nullptr
+                           || apvts.getRawParameterValue(ParameterIDs::chordVoiceLead)->load() >= 0.5f;
+
+    auto resolveVelocity = [&](int dynVel) -> int
     {
-        const NoteEvent& event = events[i];
-        const int channel = event.channel >= 1 && event.channel <= 16 ? event.channel
-                                                                      : engineConfig.midiChannel;
+        return velSensOn ? juce::jlimit(1, 127, dynVel) : fixedVelVal;
+    };
 
-        int offset = static_cast<int>(event.eventSample - blockStartSample);
-        offset = juce::jlimit(0, juce::jmax(0, numSamples - 1), offset);
+    auto applyVoiceLeading = [&](std::array<int, 4>& notes, int count)
+    {
+        if (!voiceLeadOn || count <= 1)
+            return;
+        ScaleEngine::voiceLeadChord(notes, count, lastChordCenterMidi);
+        int sum = 0;
+        for (int k = 0; k < count; ++k)
+            sum += notes[static_cast<size_t>(k)];
+        lastChordCenterMidi = juce::jlimit(44, 78, sum / count);
+    };
 
-        if (event.isNoteOn())
+    auto updateUiChord = [this](const std::array<int, 4>& notes, int count)
+    {
+        const int c = juce::jlimit(0, 4, count);
+        for (int i = 0; i < 4; ++i)
+            uiActiveChordNotes[static_cast<size_t>(i)].store(i < c ? notes[static_cast<size_t>(i)] : -1,
+                                                             std::memory_order_relaxed);
+        uiActiveChordCount.store(c, std::memory_order_relaxed);
+    };
+
+    if (srcMode == 0) // Voice (Mono)
+    {
+        NoteEvent events[32];
+        const int numEvents = pipeline.process(monoScratch.data(), numSamples, events, 32);
+
+        for (int i = 0; i < numEvents; ++i)
         {
-            const int velocity = juce::jlimit(1, 127, event.velocity);
-            const int transposed = juce::jlimit(0, 127, event.note + uiTranspose.load());
+            const NoteEvent& event = events[i];
+            const int channel = event.channel >= 1 && event.channel <= 16 ? event.channel
+                                                                          : engineConfig.midiChannel;
 
-            if (capturingTake)
-                captureTakeNoteOn(transposed, channel, velocity,
-                                  event.startSample, ppqAt(event.startSample));
+            int offset = static_cast<int>(event.eventSample - blockStartSample);
+            offset = juce::jlimit(0, juce::jmax(0, numSamples - 1), offset);
 
-            emitNote(midiBuffer, channel, transposed, velocity, offset, true);
-            lastNote = event.note;
-            lastChannel = channel;
-            activeNote = transposed;
-            activeChannel = channel;
-            uiLastNote.store(event.note);
-            uiLastVelocity.store(velocity);
-            midiFlash.fetch_add(1);
-        }
-        else if (event.isNoteOff())
-        {
-            if (capturingTake)
-                captureTakeNoteOff(event.endSample, ppqAt(event.endSample));
-
-            if (activeNote >= 0)
+            if (event.isNoteOn())
             {
-                emitNote(midiBuffer, activeChannel, activeNote, 0, offset, false);
-                activeNote = -1;
+                const int velocity = resolveVelocity(event.velocity);
+                const int rawTransposed = juce::jlimit(0, 127, event.note + uiTranspose.load());
+                const int rawPc = ((rawTransposed % 12) + 12) % 12;
+                observedPitchMask.fetch_or(static_cast<uint16_t>(1u << rawPc), std::memory_order_relaxed);
+
+                // Feed raw unquantized note to KeyDetector so locking a key doesn't bias key detection
+                liveKeyDetector.addMidiNote(rawTransposed, 1.0f);
+                const auto detected = liveKeyDetector.detect();
+                if (detected.valid)
+                {
+                    uiDetectedKeyRoot.store(detected.rootPc);
+                    uiDetectedKeyType.store(static_cast<int>(detected.type));
+                    uiDetectedKeyConf.store(detected.confidencePercent);
+                    uiDetectedKeyValid.store(true);
+                }
+
+                int outRoot = rawTransposed;
+                if (scaleLockOn)
+                {
+                    outRoot = ScaleEngine::quantizeNote(outRoot, scaleRootPc, activeMask,
+                                                        stickinessPct, pipeline.getLastCents(),
+                                                        lastQuantizedNote);
+                    lastQuantizedNote = outRoot;
+
+                    // Auto-Tune style: if quantized pitch matches the currently held note,
+                    // keep holding smoothly without retriggering.
+                    if (outRoot == activeNote && activeChordCount > 0)
+                        continue;
+                }
+
+                // Close any previously sounding notes cleanly before starting the new note/chord
+                if (activeChordCount > 0)
+                {
+                    if (capturingTake)
+                        captureTakeNoteOff(event.startSample, ppqAt(event.startSample));
+                    for (int c = 0; c < activeChordCount; ++c)
+                    {
+                        const int n = activeChordNotes[static_cast<size_t>(c)];
+                        if (n >= 0)
+                            emitNote(midiBuffer, activeChannel, n, 0, offset, false);
+                    }
+                }
+
+                std::array<int, 4> chordNotes { outRoot, -1, -1, -1 };
+                const int chordCount = ScaleEngine::expandChord(outRoot, chordModeVal, activeMask, chordNotes);
+                applyVoiceLeading(chordNotes, chordCount);
+
+                if (capturingTake)
+                    captureTakeNoteOn(chordNotes.data(), chordCount, channel, velocity,
+                                      event.startSample, ppqAt(event.startSample));
+
+                for (int c = 0; c < chordCount; ++c)
+                    emitNote(midiBuffer, channel, chordNotes[static_cast<size_t>(c)], velocity, offset, true);
+
+                lastNote = outRoot;
+                lastChannel = channel;
+                activeNote = outRoot;
+                activeChannel = channel;
+                activeChordNotes = chordNotes;
+                activeChordCount = chordCount;
+                updateUiChord(chordNotes, chordCount);
+                uiLastNote.store(outRoot);
+                uiLastVelocity.store(velocity);
+                midiFlash.fetch_add(1);
             }
-            lastNote = -1;
+            else if (event.isNoteOff())
+            {
+                if (capturingTake)
+                    captureTakeNoteOff(event.endSample, ppqAt(event.endSample));
+
+                if (activeChordCount > 0)
+                {
+                    for (int c = 0; c < activeChordCount; ++c)
+                    {
+                        const int n = activeChordNotes[static_cast<size_t>(c)];
+                        if (n >= 0)
+                            emitNote(midiBuffer, activeChannel, n, 0, offset, false);
+                    }
+                    activeChordNotes = { -1, -1, -1, -1 };
+                    activeChordCount = 0;
+                    activeNote = -1;
+                }
+                else if (activeNote >= 0)
+                {
+                    emitNote(midiBuffer, activeChannel, activeNote, 0, offset, false);
+                    activeNote = -1;
+                }
+                updateUiChord({ -1, -1, -1, -1 }, 0);
+                lastNote = -1;
+                midiFlash.fetch_add(1);
+            }
+        }
+    }
+    else if (srcMode == 1) // Instrument mode: Full-band primary + High-band upper voice when bass is active
+    {
+        double lowSq = 0.0;
+        double highSq = 0.0;
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float x = monoScratch[static_cast<size_t>(i)];
+            const float lo = lowBandFilter.processSample(x);
+            const float hi = highBandFilter.processSample(x);
+            highScratch[static_cast<size_t>(i)] = hi;
+            lowSq += static_cast<double>(lo) * lo;
+            highSq += static_cast<double>(hi) * hi;
+        }
+        const float lowRms = static_cast<float>(std::sqrt(lowSq / static_cast<double>(numSamples)));
+        const float highRms = static_cast<float>(std::sqrt(highSq / static_cast<double>(numSamples)));
+
+        NoteEvent mainEvents[16];
+        NoteEvent highEvents[16];
+        const int numMain = pipeline.process(monoScratch.data(), numSamples, mainEvents, 16);
+        const int numHigh = highBandPipeline.process(highScratch.data(), numSamples, highEvents, 16);
+        const int ch = juce::jlimit(1, 16, engineConfig.midiChannel);
+        bool bandChanged = false;
+        int latestVel = uiLastVelocity.load();
+
+        for (int i = 0; i < numMain; ++i)
+        {
+            const auto& ev = mainEvents[i];
+            if (ev.isNoteOn())
+            {
+                const int raw = juce::jlimit(0, 127, ev.note + uiTranspose.load());
+                liveKeyDetector.addMidiNote(raw, 1.0f);
+                int outN = scaleLockOn
+                    ? ScaleEngine::quantizeNote(raw, scaleRootPc, activeMask, stickinessPct,
+                                                pipeline.getLastCents(), lastQuantizedLowNote)
+                    : raw;
+                lastQuantizedLowNote = outN;
+                if (outN != activeLowNote)
+                {
+                    if (activeLowNote >= 0)
+                        emitNote(midiBuffer, ch, activeLowNote, 0, 0, false);
+                    activeLowNote = outN;
+                    latestVel = resolveVelocity(ev.velocity);
+                    emitNote(midiBuffer, ch, activeLowNote, latestVel, 0, true);
+                    bandChanged = true;
+                }
+            }
+            else if (ev.isNoteOff() && activeLowNote >= 0)
+            {
+                emitNote(midiBuffer, ch, activeLowNote, 0, 0, false);
+                activeLowNote = -1;
+                bandChanged = true;
+            }
+        }
+
+        for (int i = 0; i < numHigh; ++i)
+        {
+            const auto& ev = highEvents[i];
+            if (ev.isNoteOn())
+            {
+                // Only add secondary upper voice when a low/bass note (< C4) is active
+                if (activeLowNote < 0 || activeLowNote >= 60)
+                    continue;
+                const int raw = juce::jlimit(0, 127, ev.note + uiTranspose.load());
+                const int interval = raw - activeLowNote;
+                const bool isHarmonic = (interval % 12 == 0) || (interval == 19) || (highRms < lowRms * 0.35f);
+                if (isHarmonic)
+                    continue;
+
+                liveKeyDetector.addMidiNote(raw, 0.8f);
+                int outN = scaleLockOn
+                    ? ScaleEngine::quantizeNote(raw, scaleRootPc, activeMask, stickinessPct,
+                                                highBandPipeline.getLastCents(), lastQuantizedHighNote)
+                    : raw;
+                lastQuantizedHighNote = outN;
+                if (outN != activeHighNote && outN != activeLowNote)
+                {
+                    if (activeHighNote >= 0)
+                        emitNote(midiBuffer, ch, activeHighNote, 0, 0, false);
+                    activeHighNote = outN;
+                    latestVel = resolveVelocity(ev.velocity);
+                    emitNote(midiBuffer, ch, activeHighNote, latestVel, 0, true);
+                    bandChanged = true;
+                }
+            }
+            else if (ev.isNoteOff() && activeHighNote >= 0)
+            {
+                emitNote(midiBuffer, ch, activeHighNote, 0, 0, false);
+                activeHighNote = -1;
+                bandChanged = true;
+            }
+        }
+
+        if (bandChanged)
+        {
+            const auto detected = liveKeyDetector.detect();
+            if (detected.valid)
+            {
+                uiDetectedKeyRoot.store(detected.rootPc);
+                uiDetectedKeyType.store(static_cast<int>(detected.type));
+                uiDetectedKeyConf.store(detected.confidencePercent);
+                uiDetectedKeyValid.store(true);
+            }
+
+            std::array<int, 4> combined { -1, -1, -1, -1 };
+            int combinedCount = 0;
+            if (activeLowNote >= 0)
+                combined[static_cast<size_t>(combinedCount++)] = activeLowNote;
+            if (activeHighNote >= 0 && activeHighNote != activeLowNote)
+                combined[static_cast<size_t>(combinedCount++)] = activeHighNote;
+
+            if (capturingTake)
+            {
+                captureTakeNoteOff(blockStartSample, ppqAt(blockStartSample));
+                if (combinedCount > 0)
+                    captureTakeNoteOn(combined.data(), combinedCount, ch, latestVel,
+                                      blockStartSample, ppqAt(blockStartSample));
+            }
+
+            activeChordNotes = combined;
+            activeChordCount = combinedCount;
+            activeNote = combinedCount > 0 ? combined[0] : -1;
+            activeChannel = ch;
+            updateUiChord(combined, combinedCount);
+            if (combinedCount > 0)
+            {
+                lastNote = combined[0];
+                uiLastNote.store(combined[0]);
+                uiLastVelocity.store(latestVel);
+            }
             midiFlash.fetch_add(1);
         }
     }
 
-    uiConfidence.store(pipeline.getLastConfidence());
-    uiCurrentNote.store(pipeline.getCurrentNote());
+    if (srcMode == 2)
+    {
+        // Poly / Chords mode: feed sliding 4096-sample ring buffer and run PolyphonicDetector
+        for (int i = 0; i < numSamples; ++i)
+        {
+            if (polyRingFill < PolyphonicDetector::kFftSize)
+            {
+                polyRing[static_cast<size_t>(polyRingFill++)] = monoScratch[static_cast<size_t>(i)];
+            }
+            else
+            {
+                std::memmove(polyRing.data(), polyRing.data() + 1,
+                             (PolyphonicDetector::kFftSize - 1) * sizeof(float));
+                polyRing[PolyphonicDetector::kFftSize - 1] = monoScratch[static_cast<size_t>(i)];
+            }
+        }
+        polyHopAccum += numSamples;
+
+        if (polyRingFill >= PolyphonicDetector::kFftSize && polyHopAccum >= 1024)
+        {
+            polyHopAccum = 0;
+            std::array<int, 4> polyNotes { -1, -1, -1, -1 };
+            int polyCount = 0;
+            std::array<float, 12> chroma {};
+            int polyVel = 96;
+            polyDetector.process(polyRing.data(), PolyphonicDetector::kFftSize,
+                                 0.004f, ghostCleanupPct, polyNotes, polyCount, chroma, polyVel);
+
+            const int vel = resolveVelocity(
+                juce::roundToInt(static_cast<float>(polyVel) * engineConfig.velocitySensitivity));
+
+            liveKeyDetector.addChroma(chroma, 0.25f);
+            const auto detected = liveKeyDetector.detect();
+            if (detected.valid)
+            {
+                uiDetectedKeyRoot.store(detected.rootPc);
+                uiDetectedKeyType.store(static_cast<int>(detected.type));
+                uiDetectedKeyConf.store(detected.confidencePercent);
+                uiDetectedKeyValid.store(true);
+            }
+
+            if (scaleLockOn && polyCount > 0)
+            {
+                polyCount = ScaleEngine::quantizeChord(polyNotes, polyCount, scaleRootPc,
+                                                       activeMask, stickinessPct);
+            }
+
+            // Per-note diffing: keep held chord notes sounding continuously when a counter-melody moves
+            bool changed = (polyCount != activeChordCount);
+            if (!changed)
+            {
+                for (int c = 0; c < polyCount; ++c)
+                {
+                    if (polyNotes[static_cast<size_t>(c)] != activeChordNotes[static_cast<size_t>(c)])
+                    {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+
+            if (changed)
+            {
+                const int ch = juce::jlimit(1, 16, engineConfig.midiChannel);
+                auto containsNote = [](const std::array<int, 4>& arr, int cnt, int note)
+                {
+                    for (int k = 0; k < cnt; ++k)
+                        if (arr[static_cast<size_t>(k)] == note)
+                            return true;
+                    return false;
+                };
+
+                // Turn off only notes that left
+                for (int c = 0; c < activeChordCount; ++c)
+                {
+                    const int n = activeChordNotes[static_cast<size_t>(c)];
+                    if (n >= 0 && !containsNote(polyNotes, polyCount, n))
+                        emitNote(midiBuffer, ch, n, 0, 0, false);
+                }
+
+                // Turn on only newly added notes
+                for (int c = 0; c < polyCount; ++c)
+                {
+                    const int n = polyNotes[static_cast<size_t>(c)];
+                    if (n >= 0 && !containsNote(activeChordNotes, activeChordCount, n))
+                        emitNote(midiBuffer, ch, n, vel, 0, true);
+                }
+
+                if (capturingTake)
+                {
+                    if (activeChordCount > 0)
+                        captureTakeNoteOff(blockStartSample, ppqAt(blockStartSample));
+                    if (polyCount > 0)
+                        captureTakeNoteOn(polyNotes.data(), polyCount, ch, vel,
+                                          blockStartSample, ppqAt(blockStartSample));
+                }
+
+                activeChordNotes = polyNotes;
+                activeChordCount = polyCount;
+                updateUiChord(polyNotes, polyCount);
+
+                if (polyCount > 0)
+                {
+                    activeNote = polyNotes[0];
+                    activeChannel = ch;
+                    uiCurrentNote.store(polyNotes[0]);
+                    uiLastNote.store(polyNotes[0]);
+                    uiLastVelocity.store(vel);
+                    midiFlash.fetch_add(1);
+                }
+                else
+                {
+                    activeNote = -1;
+                    uiCurrentNote.store(-1);
+                }
+            }
+        }
+    }
+
+    uiConfidence.store(srcMode == 1
+        ? std::max(pipeline.getLastConfidence(), highBandPipeline.getLastConfidence())
+        : pipeline.getLastConfidence());
+    if (srcMode == 0)
+        uiCurrentNote.store(pipeline.getCurrentNote());
+    else if (srcMode == 1)
+        uiCurrentNote.store(activeNote);
     uiRms.store(pipeline.getLastRms());
     uiFrequency.store(pipeline.getLastFrequencyHz());
     uiCents.store(pipeline.getLastCents());
@@ -306,6 +935,186 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     uiWindowSize.store(pipeline.getWindowSize());
     uiHopSize.store(pipeline.getHopSize());
     uiSampleRate.store(pipeline.getSampleRate());
+
+    // Run vocal expression extraction and optionally emit MIDI CCs / Pitch Bend
+    ExpressionFrame expFrame;
+    expressionEngine.process(monoScratch.data(), numSamples,
+                             pipeline.isLastVoiced(), pipeline.getLastCents(),
+                             pipeline.getLastRms(), expFrame);
+
+    const float expVals[4] = {
+        expFrame.amplitude,
+        expressionEngine.getNormalizedWarmth(),
+        expFrame.brightness,
+        expressionEngine.getNormalizedVibrato()
+    };
+
+    uiExpAmplitude.store(expVals[0]);
+    uiExpWarmth.store(expVals[1]);
+    uiExpBrightness.store(expVals[2]);
+    uiExpVibrato.store(expVals[3]);
+
+    const int ccMidiVals[4] = {
+        juce::jlimit(0, 127, juce::roundToInt(expVals[0] * 127.0f)),
+        juce::jlimit(0, 127, juce::roundToInt(expVals[1] * 127.0f)),
+        juce::jlimit(0, 127, juce::roundToInt(expVals[2] * 127.0f)),
+        juce::jlimit(0, 127, juce::roundToInt(expVals[3] * 127.0f))
+    };
+    for (int i = 0; i < 4; ++i)
+        uiCcValues[static_cast<size_t>(i)].store(ccMidiVals[i]);
+
+    const bool midiOutOn = apvts.getRawParameterValue(ParameterIDs::midiOutEnable) == nullptr
+                         || apvts.getRawParameterValue(ParameterIDs::midiOutEnable)->load() >= 0.5f;
+
+    const bool expMidiOn = midiOutOn && apvts.getRawParameterValue(ParameterIDs::expressionEnable) != nullptr
+                         && apvts.getRawParameterValue(ParameterIDs::expressionEnable)->load() >= 0.5f;
+    if (expMidiOn)
+    {
+        const char* enableIds[4] = {
+            ParameterIDs::cc1Enable, ParameterIDs::cc2Enable,
+            ParameterIDs::cc3Enable, ParameterIDs::cc4Enable
+        };
+        const char* numIds[4] = {
+            ParameterIDs::cc1Number, ParameterIDs::cc2Number,
+            ParameterIDs::cc3Number, ParameterIDs::cc4Number
+        };
+        const int ch = juce::jlimit(1, 16, engineConfig.midiChannel);
+
+        for (int i = 0; i < 4; ++i)
+        {
+            const bool slotOn = apvts.getRawParameterValue(enableIds[i]) != nullptr
+                              && apvts.getRawParameterValue(enableIds[i])->load() >= 0.5f;
+            if (!slotOn)
+                continue;
+
+            const int ccNum = apvts.getRawParameterValue(numIds[i]) != nullptr
+                            ? juce::jlimit(1, 127, static_cast<int>(apvts.getRawParameterValue(numIds[i])->load()))
+                            : (i + 1);
+            const int val = ccMidiVals[i];
+            if (val != lastSentCc[static_cast<size_t>(i)])
+            {
+                lastSentCc[static_cast<size_t>(i)] = val;
+                midiBuffer.addEvent(juce::MidiMessage::controllerEvent(ch, ccNum, val), 0);
+#if JUCE_STANDALONE_APPLICATION
+                if (midiSink != nullptr)
+                    midiSink->pushControlChange(ch, ccNum, val);
+#endif
+            }
+        }
+    }
+
+    const bool pbOn = midiOutOn && apvts.getRawParameterValue(ParameterIDs::pitchBendEnable) != nullptr
+                    && apvts.getRawParameterValue(ParameterIDs::pitchBendEnable)->load() >= 0.5f;
+    const bool intelliBendOn = apvts.getRawParameterValue(ParameterIDs::intelliBend) == nullptr
+                             || apvts.getRawParameterValue(ParameterIDs::intelliBend)->load() >= 0.5f;
+    if (pbOn && activeNote >= 0 && pipeline.isLastVoiced())
+    {
+        const int pbRange = apvts.getRawParameterValue(ParameterIDs::pitchBendRange) != nullptr
+                          ? juce::jlimit(2, 48, static_cast<int>(apvts.getRawParameterValue(ParameterIDs::pitchBendRange)->load()))
+                          : 12;
+        const float rawCents = pipeline.getLastCents();
+        // IntelliBend: anchor pitch bend to center (0) while settled within +/-35 cents of a note
+        const float effectiveCents = (intelliBendOn && std::abs(rawCents) < 35.0f) ? 0.0f : rawCents;
+        const float semitones = effectiveCents / 100.0f;
+        const float norm = juce::jlimit(-1.0f, 1.0f, semitones / static_cast<float>(pbRange));
+        const int pb14 = juce::jlimit(0, 16383, 8192 + juce::roundToInt(norm * 8191.0f));
+        if (pb14 != lastSentPitchBend)
+        {
+            lastSentPitchBend = pb14;
+            const int ch = juce::jlimit(1, 16, engineConfig.midiChannel);
+            midiBuffer.addEvent(juce::MidiMessage::pitchWheel(ch, pb14), 0);
+#if JUCE_STANDALONE_APPLICATION
+            if (midiSink != nullptr)
+                midiSink->pushPitchBend(ch, pb14);
+#endif
+        }
+    }
+
+    // Percussion / Beatbox Triggers (Phase F)
+    {
+        const int trainIdx = trainingSlotIndex.load(std::memory_order_relaxed);
+        const int reqPreviewSlot = previewTriggerSlotRequest.exchange(-1, std::memory_order_relaxed);
+        if (reqPreviewSlot >= 0 && reqPreviewSlot < TransientDetector::kNumSlots)
+        {
+            const int note = transientDetector.slot(reqPreviewSlot).midiNote;
+            const int drumCh = 10;
+            emitNote(midiBuffer, drumCh, note, 110, 0, true);
+            emitNote(midiBuffer, drumCh, note, 0, juce::jmax(1, numSamples - 1), false);
+            lastTriggeredSlot.store(reqPreviewSlot, std::memory_order_relaxed);
+            midiFlash.fetch_add(1);
+        }
+        else if (trainIdx >= 0 || transientDetector.hasAnyTrainedSlot())
+        {
+            TriggerHit hit;
+            TriggerFeature feat;
+            if (transientDetector.process(monoScratch.data(), numSamples,
+                                          triggerSensitivity.load(std::memory_order_relaxed),
+                                          hit, feat))
+            {
+                if (trainIdx >= 0 && trainIdx < TransientDetector::kNumSlots)
+                {
+                    if (transientDetector.slot(trainIdx).addTake(feat))
+                        uiTriggerTakeCounts[static_cast<size_t>(trainIdx)].store(
+                            transientDetector.slot(trainIdx).takeCount, std::memory_order_relaxed);
+                    lastTriggeredSlot.store(trainIdx, std::memory_order_relaxed);
+                }
+                else if (hit.slotIndex >= 0 && hit.midiNote >= 0)
+                {
+                    const int drumCh = 10;
+                    const int vel = resolveVelocity(hit.velocity);
+                    emitNote(midiBuffer, drumCh, hit.midiNote, vel, 0, true);
+                    emitNote(midiBuffer, drumCh, hit.midiNote, 0, juce::jmax(1, numSamples - 1), false);
+                    lastTriggeredSlot.store(hit.slotIndex, std::memory_order_relaxed);
+                    midiFlash.fetch_add(1);
+                }
+            }
+        }
+    }
+
+    // Optional Built-in 4-Voice Preview Synth (Phase G)
+    const bool previewOn = apvts.getRawParameterValue(ParameterIDs::previewAudio) != nullptr
+                         && apvts.getRawParameterValue(ParameterIDs::previewAudio)->load() >= 0.5f;
+    if (previewOn)
+    {
+        const double sr = getSampleRate() > 0.0 ? getSampleRate() : 44100.0;
+        for (int v = 0; v < 4; ++v)
+        {
+            const int targetNote = (v < activeChordCount) ? activeChordNotes[static_cast<size_t>(v)] : -1;
+            auto& pv = previewVoices[static_cast<size_t>(v)];
+            if (targetNote >= 0)
+            {
+                pv.midiNote = targetNote;
+                pv.gate = true;
+            }
+            else
+            {
+                pv.gate = false;
+            }
+        }
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            float mix = 0.0f;
+            for (auto& pv : previewVoices)
+            {
+                const float targetEnv = pv.gate ? 1.0f : 0.0f;
+                const float coeff = pv.gate ? 0.015f : 0.004f;
+                pv.env += coeff * (targetEnv - pv.env);
+                if (pv.env > 0.0005f && pv.midiNote >= 0)
+                {
+                    const double freq = 440.0 * std::pow(2.0, static_cast<double>(pv.midiNote - 69) / 12.0);
+                    pv.phase += freq / sr;
+                    if (pv.phase >= 1.0)
+                        pv.phase -= 1.0;
+                    const float sine = std::sin(static_cast<float>(pv.phase * 6.283185307179586));
+                    const float tri = 2.0f * std::abs(2.0f * static_cast<float>(pv.phase) - 1.0f) - 1.0f;
+                    mix += (0.65f * sine + 0.35f * tri) * pv.env * 0.14f;
+                }
+            }
+            for (int ch = 0; ch < numChannels; ++ch)
+                buffer.getWritePointer(ch)[i] += mix;
+        }
+    }
 
     const double blockEndPpq = ppqAt(blockEndSample);
     lastBlockEndSample.store(blockEndSample);
@@ -329,6 +1138,11 @@ void MelodifyAudioProcessor::emitNote(juce::MidiBuffer& midiBuffer, int channel,
                                       int note, int velocity, int offset,
                                       bool isNoteOn)
 {
+    if (isNoteOn && apvts.getRawParameterValue(ParameterIDs::midiOutEnable) != nullptr
+        && apvts.getRawParameterValue(ParameterIDs::midiOutEnable)->load() < 0.5f)
+    {
+        return;
+    }
     // Transpose is applied exactly once at note-on (see processBlock), and the
     // resulting note/channel are remembered for note-off. Do NOT add it here
     // again: doing so would double-transpose note-ons and make a held note's
@@ -374,6 +1188,8 @@ void MelodifyAudioProcessor::resetTakeState()
     takeReady.store(false);
     takeStartRequest.store(false);
     takeStopRequest.store(false);
+    autoCaptureOnSamples.store(0, std::memory_order_relaxed);
+    autoCaptureSilenceSamples.store(0, std::memory_order_relaxed);
     takeNoteCount.store(0);
     takeDurationSeconds.store(0.0);
 }
@@ -454,7 +1270,8 @@ void MelodifyAudioProcessor::publishFinishedTake()
     takeState.store(TakeState::ready);
 }
 
-void MelodifyAudioProcessor::captureTakeNoteOn(int noteNumber, int channel, int velocity,
+void MelodifyAudioProcessor::captureTakeNoteOn(const int* chordNotes, int noteCountIn,
+                                               int channel, int velocity,
                                                int64_t startSample, double startPpq)
 {
     if (takeState.load(std::memory_order_relaxed) != TakeState::recording)
@@ -469,11 +1286,16 @@ void MelodifyAudioProcessor::captureTakeNoteOn(int noteNumber, int channel, int 
         captureActiveIndex = -1;
     }
 
-    if (captureWriteCount >= kMaxCapturedNotes)
+    if (captureWriteCount >= kMaxCapturedNotes || chordNotes == nullptr || noteCountIn <= 0)
         return;
 
     auto& note = capturedNotes[static_cast<size_t>(captureWriteCount)];
-    note.note = juce::jlimit(0, 127, noteNumber);
+    note.noteCount = juce::jlimit(1, 4, noteCountIn);
+    for (int c = 0; c < note.noteCount; ++c)
+        note.notes[static_cast<size_t>(c)] = juce::jlimit(0, 127, chordNotes[c]);
+    for (int c = note.noteCount; c < 4; ++c)
+        note.notes[static_cast<size_t>(c)] = -1;
+
     note.channel = juce::jlimit(1, 16, channel);
     note.velocity = juce::jlimit(1, 127, velocity);
     note.startSample = startSample;
@@ -498,6 +1320,14 @@ void MelodifyAudioProcessor::captureTakeNoteOff(int64_t endSample, double endPpq
     note.open = false;
     captureActiveIndex = -1;
     takeNoteCount.store(captureWriteCount);
+}
+
+void MelodifyAudioProcessor::setAutoCaptureEnabled(bool on)
+{
+    autoCaptureEnabled.store(on, std::memory_order_relaxed);
+    autoCaptureOnSamples.store(0, std::memory_order_relaxed);
+    autoCaptureSilenceSamples.store(0, std::memory_order_relaxed);
+    apvts.state.setProperty(juce::Identifier("melodifyAutoCapture"), on, nullptr);
 }
 
 void MelodifyAudioProcessor::startTakeRecording()
@@ -583,7 +1413,7 @@ juce::File MelodifyAudioProcessor::writeTakeMidiFile() const
     {
         const auto& captured = finishedNotes[static_cast<size_t>(i)];
         TakeNote note;
-        note.note = captured.note;
+        note.note = captured.notes[0];
         note.channel = captured.channel;
         note.velocity = captured.velocity;
         note.startBeats = beatsFor(captured.startPpq, captured.startSample);
@@ -608,8 +1438,10 @@ juce::File MelodifyAudioProcessor::writeTakeMidiFile() const
     sequence.addEvent(juce::MidiMessage::timeSignatureMetaEvent(
                           finishedTimeSigNumerator, finishedTimeSigDenominator), 0);
 
-    for (const auto& note : notes)
+    for (size_t i = 0; i < notes.size(); ++i)
     {
+        const auto& note = notes[i];
+        const auto& captured = finishedNotes[i];
         auto startTick = juce::jmax<juce::int64>(
             0, static_cast<juce::int64>(std::llround(note.startBeats * ticksPerQuarter)));
         auto endTick = juce::jmax<juce::int64>(
@@ -618,10 +1450,16 @@ juce::File MelodifyAudioProcessor::writeTakeMidiFile() const
         if (endTick <= startTick)
             endTick = startTick + 1;
 
-        sequence.addEvent(juce::MidiMessage::noteOn(note.channel, note.note,
-                                                    static_cast<juce::uint8>(note.velocity)),
-                          startTick);
-        sequence.addEvent(juce::MidiMessage::noteOff(note.channel, note.note), endTick);
+        for (int c = 0; c < captured.noteCount; ++c)
+        {
+            const int n = captured.notes[static_cast<size_t>(c)];
+            if (n < 0)
+                continue;
+            sequence.addEvent(juce::MidiMessage::noteOn(note.channel, n,
+                                                        static_cast<juce::uint8>(note.velocity)),
+                              startTick);
+            sequence.addEvent(juce::MidiMessage::noteOff(note.channel, n), endTick);
+        }
     }
 
     juce::MidiFile midiFile;
@@ -634,24 +1472,22 @@ juce::File MelodifyAudioProcessor::writeTakeMidiFile() const
         return {};
 
     // Generate descriptive filename: Melodify-Take-YYYYMMDD-HHMMSS-[firstNote].mid
-    auto now = juce::Time::getCurrentTime();
-    juce::String timestamp = now.toString(true, true, false, false)
-                                  .replace(":", "")
-                                  .replace("-", "")
-                                  .replace(" ", "-");
-    juce::String firstNoteName = "";
+    const auto now = juce::Time::getCurrentTime();
+    const juce::String timestamp = now.formatted("%Y%m%d-%H%M%S");
+    juce::String firstNoteName;
     if (noteCount > 0)
     {
         static const char* names[] = {"C", "C#", "D", "D#", "E", "F",
                                       "F#", "G", "G#", "A", "A#", "B"};
-        int n = finishedNotes[0].note;
+        const int n = finishedNotes[0].notes[0];
         if (n >= 0 && n <= 127)
             firstNoteName = "-" + juce::String(names[n % 12]) + juce::String(n / 12 - 1);
     }
-    juce::String filename = "Melodify-Take-" + timestamp + firstNoteName + ".mid";
 
-    auto file = dir.getChildFile(filename);
-    file.deleteFile();
+    const juce::String baseName = "Melodify-Take-" + timestamp + firstNoteName;
+    auto file = dir.getChildFile(baseName + ".mid");
+    for (int suffix = 2; file.existsAsFile() && suffix < 1000; ++suffix)
+        file = dir.getChildFile(baseName + "-" + juce::String(suffix) + ".mid");
 
     juce::FileOutputStream out(file);
     if (!out.openedOk())
@@ -692,6 +1528,8 @@ void MelodifyAudioProcessor::updateConfigFromParams()
                                                 static_cast<float>(engineConfig.midiChannel)));
     const int newTranspose = readInt(ParameterIDs::transpose, 0);
     const float newGainDb = read(ParameterIDs::inputGainDb, engineConfig.inputGainDb);
+    const float newRefA4 = read(ParameterIDs::referenceTuningHz, engineConfig.referenceA4Hz);
+    const float newStickiness = read(ParameterIDs::scaleStickiness, engineConfig.pitchStickiness);
 
     if (newMin == engineConfig.minFrequencyHz
         && newMax == engineConfig.maxFrequencyHz
@@ -703,7 +1541,9 @@ void MelodifyAudioProcessor::updateConfigFromParams()
         && newVel == engineConfig.velocitySensitivity
         && newChannel == engineConfig.midiChannel
         && newTranspose == uiTranspose.load()
-        && newGainDb == engineConfig.inputGainDb)
+        && newGainDb == engineConfig.inputGainDb
+        && newRefA4 == engineConfig.referenceA4Hz
+        && newStickiness == engineConfig.pitchStickiness)
         return;
 
     engineConfig.minFrequencyHz = newMin;
@@ -716,9 +1556,355 @@ void MelodifyAudioProcessor::updateConfigFromParams()
     engineConfig.velocitySensitivity = newVel;
     engineConfig.midiChannel = newChannel;
     engineConfig.inputGainDb = newGainDb;
+    engineConfig.referenceA4Hz = newRefA4;
+    engineConfig.pitchStickiness = newStickiness;
     uiTranspose.store(newTranspose);
 
     engineConfig.validate();
+}
+
+uint16_t MelodifyAudioProcessor::getActiveScaleMask() const noexcept
+{
+    const int rootPc = apvts.getRawParameterValue(ParameterIDs::scaleRoot) != nullptr
+                     ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleRoot)->load())
+                     : 9;
+    const auto type = static_cast<ScaleType>(
+        apvts.getRawParameterValue(ParameterIDs::scaleType) != nullptr
+            ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleType)->load())
+            : 2);
+    return ScaleEngine::getScaleMask(type, rootPc, customScaleMask.load());
+}
+
+DetectedKey MelodifyAudioProcessor::getDetectedKey() const noexcept
+{
+    DetectedKey k;
+    k.rootPc = uiDetectedKeyRoot.load();
+    k.type = static_cast<ScaleType>(uiDetectedKeyType.load());
+    k.confidencePercent = uiDetectedKeyConf.load();
+    k.valid = uiDetectedKeyValid.load();
+    return k;
+}
+
+void MelodifyAudioProcessor::clearTriggerSlot(int slotIndex) noexcept
+{
+    if (slotIndex < 0 || slotIndex >= TransientDetector::kNumSlots)
+        return;
+    transientDetector.slot(slotIndex).clearTakes();
+    uiTriggerTakeCounts[static_cast<size_t>(slotIndex)].store(0);
+}
+
+void MelodifyAudioProcessor::setTriggerMidiNote(int slotIndex, int midiNote) noexcept
+{
+    if (slotIndex < 0 || slotIndex >= TransientDetector::kNumSlots)
+        return;
+    const int n = juce::jlimit(0, 127, midiNote);
+    transientDetector.slot(slotIndex).midiNote = n;
+    uiTriggerMidiNotes[static_cast<size_t>(slotIndex)].store(n);
+}
+
+void MelodifyAudioProcessor::setTriggerVelSensitive(int slotIndex, bool velSens) noexcept
+{
+    if (slotIndex < 0 || slotIndex >= TransientDetector::kNumSlots)
+        return;
+    transientDetector.slot(slotIndex).velocitySensitive = velSens;
+    uiTriggerVelSens[static_cast<size_t>(slotIndex)].store(velSens);
+}
+
+int MelodifyAudioProcessor::getTriggerTakeCount(int slotIndex) const noexcept
+{
+    if (slotIndex < 0 || slotIndex >= TransientDetector::kNumSlots)
+        return 0;
+    return uiTriggerTakeCounts[static_cast<size_t>(slotIndex)].load();
+}
+
+int MelodifyAudioProcessor::getTriggerMidiNote(int slotIndex) const noexcept
+{
+    if (slotIndex < 0 || slotIndex >= TransientDetector::kNumSlots)
+        return 36;
+    return uiTriggerMidiNotes[static_cast<size_t>(slotIndex)].load();
+}
+
+bool MelodifyAudioProcessor::isTriggerVelSensitive(int slotIndex) const noexcept
+{
+    if (slotIndex < 0 || slotIndex >= TransientDetector::kNumSlots)
+        return true;
+    return uiTriggerVelSens[static_cast<size_t>(slotIndex)].load();
+}
+
+bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
+{
+    if (!file.existsAsFile())
+        return false;
+
+    juce::AudioFormatManager formatManager;
+    formatManager.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> reader(formatManager.createReaderFor(file));
+    if (reader == nullptr || reader->lengthInSamples <= 0)
+        return false;
+
+    const double sr = reader->sampleRate > 0.0 ? reader->sampleRate : 44100.0;
+    const int totalSamples = static_cast<int>(
+        std::min<juce::int64>(reader->lengthInSamples, static_cast<juce::int64>(sr * 120.0)));
+    const int numCh = juce::jmax(1, static_cast<int>(reader->numChannels));
+
+    juce::AudioBuffer<float> audio(numCh, totalSamples);
+    if (!reader->read(&audio, 0, totalSamples, 0, true, true))
+        return false;
+
+    std::vector<float> mono(static_cast<size_t>(totalSamples), 0.0f);
+    for (int i = 0; i < totalSamples; ++i)
+    {
+        float sum = 0.0f;
+        for (int ch = 0; ch < numCh; ++ch)
+            sum += audio.getReadPointer(ch)[i];
+        mono[static_cast<size_t>(i)] = sum / static_cast<float>(numCh);
+    }
+
+    const int srcMode = apvts.getRawParameterValue(ParameterIDs::sourceMode) != nullptr
+                      ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::sourceMode)->load())
+                      : 0;
+    const int outCh = apvts.getRawParameterValue(ParameterIDs::midiChannel) != nullptr
+                    ? juce::jlimit(1, 16, static_cast<int>(apvts.getRawParameterValue(ParameterIDs::midiChannel)->load()))
+                    : 1;
+    const float ghostCleanupPct = apvts.getRawParameterValue(ParameterIDs::ghostCleanup) != nullptr
+                                ? apvts.getRawParameterValue(ParameterIDs::ghostCleanup)->load()
+                                : 50.0f;
+    const bool scaleLockOn = apvts.getRawParameterValue(ParameterIDs::scaleLock) != nullptr
+                           && apvts.getRawParameterValue(ParameterIDs::scaleLock)->load() >= 0.5f;
+    const int scaleRootPc = apvts.getRawParameterValue(ParameterIDs::scaleRoot) != nullptr
+                          ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleRoot)->load())
+                          : 9;
+    const auto scaleTypeVal = static_cast<ScaleType>(
+        apvts.getRawParameterValue(ParameterIDs::scaleType) != nullptr
+            ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleType)->load())
+            : 2);
+    const uint16_t activeMask = ScaleEngine::getScaleMask(scaleTypeVal, scaleRootPc,
+                                                          customScaleMask.load(std::memory_order_relaxed));
+    const int stickinessPct = apvts.getRawParameterValue(ParameterIDs::scaleStickiness) != nullptr
+                            ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::scaleStickiness)->load())
+                            : 70;
+    const bool chordsOn = apvts.getRawParameterValue(ParameterIDs::chordEnable) != nullptr
+                        && apvts.getRawParameterValue(ParameterIDs::chordEnable)->load() >= 0.5f;
+    const auto chordModeVal = chordsOn
+        ? static_cast<ChordMode>(
+              apvts.getRawParameterValue(ParameterIDs::chordMode) != nullptr
+                  ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::chordMode)->load())
+                  : 1)
+        : ChordMode::Off;
+    const bool velSensOn = apvts.getRawParameterValue(ParameterIDs::velocityEnable) == nullptr
+                         || apvts.getRawParameterValue(ParameterIDs::velocityEnable)->load() >= 0.5f;
+    const int fixedVelVal = apvts.getRawParameterValue(ParameterIDs::fixedVelocity) != nullptr
+                          ? juce::jlimit(1, 127, static_cast<int>(apvts.getRawParameterValue(ParameterIDs::fixedVelocity)->load()))
+                          : 100;
+    const bool voiceLeadOn = apvts.getRawParameterValue(ParameterIDs::chordVoiceLead) == nullptr
+                           || apvts.getRawParameterValue(ParameterIDs::chordVoiceLead)->load() >= 0.5f;
+
+    auto resolveVelocity = [&](int dynVel) -> int
+    {
+        return velSensOn ? juce::jlimit(1, 127, dynVel) : fixedVelVal;
+    };
+
+    auto applyVoiceLeading = [&](std::array<int, 4>& notes, int count)
+    {
+        if (!voiceLeadOn || count <= 1)
+            return;
+        ScaleEngine::voiceLeadChord(notes, count, lastChordCenterMidi);
+        int sum = 0;
+        for (int k = 0; k < count; ++k)
+            sum += notes[static_cast<size_t>(k)];
+        lastChordCenterMidi = juce::jlimit(44, 78, sum / count);
+    };
+
+    KeyDetector fileKeyDetector;
+    std::array<CapturedNote, kMaxCapturedNotes> tempNotes {};
+    int tempCount = 0;
+
+    if (srcMode == 2) // Polyphonic / Chords transcription
+    {
+        PolyphonicDetector poly;
+        poly.prepare(sr);
+        constexpr int hop = 1024;
+        std::array<int, 4> prevNotes { -1, -1, -1, -1 };
+        int prevCount = 0;
+        int openIdx = -1;
+
+        for (int pos = 0; pos + PolyphonicDetector::kFftSize <= totalSamples && tempCount < kMaxCapturedNotes; pos += hop)
+        {
+            std::array<int, 4> notes { -1, -1, -1, -1 };
+            int count = 0;
+            std::array<float, 12> chroma {};
+            int vel = 96;
+            poly.process(mono.data() + pos, PolyphonicDetector::kFftSize, 0.004f,
+                         ghostCleanupPct, notes, count, chroma, vel);
+            fileKeyDetector.addChroma(chroma, 0.5f);
+
+            if (scaleLockOn && count > 0)
+                count = ScaleEngine::quantizeChord(notes, count, scaleRootPc, activeMask, stickinessPct);
+
+            bool same = (count == prevCount);
+            if (same)
+            {
+                for (int c = 0; c < count; ++c)
+                {
+                    if (notes[static_cast<size_t>(c)] != prevNotes[static_cast<size_t>(c)])
+                    {
+                        same = false;
+                        break;
+                    }
+                }
+            }
+            if (same)
+                continue;
+
+            if (openIdx >= 0)
+            {
+                tempNotes[static_cast<size_t>(openIdx)].endSample = pos;
+                tempNotes[static_cast<size_t>(openIdx)].open = false;
+                openIdx = -1;
+            }
+            if (count > 0)
+            {
+                auto& cn = tempNotes[static_cast<size_t>(tempCount)];
+                cn.notes = notes;
+                cn.noteCount = count;
+                cn.channel = outCh;
+                cn.velocity = juce::jlimit(1, 127,
+                    juce::roundToInt(static_cast<float>(vel) * engineConfig.velocitySensitivity));
+                cn.startSample = pos;
+                cn.endSample = pos + hop;
+                cn.open = true;
+                openIdx = tempCount++;
+            }
+            prevNotes = notes;
+            prevCount = count;
+        }
+        if (openIdx >= 0)
+        {
+            tempNotes[static_cast<size_t>(openIdx)].endSample = totalSamples;
+            tempNotes[static_cast<size_t>(openIdx)].open = false;
+        }
+    }
+    else // Monophonic Voice or Instrument transcription
+    {
+        const float cleanupNorm = juce::jlimit(-1.0f, 1.0f, (ghostCleanupPct - 50.0f) / 50.0f);
+        EngineConfiguration cfg = engineConfig;
+        cfg.sampleRate = sr;
+        cfg.noteOnThresholdMs = juce::jlimit(5.0f, 120.0f, cfg.noteOnThresholdMs * (1.0f + 0.55f * cleanupNorm));
+        cfg.minNoteDurationMs = juce::jlimit(10.0f, 220.0f, cfg.minNoteDurationMs * (1.0f + 0.65f * cleanupNorm));
+        cfg.confidenceThreshold = juce::jlimit(0.05f, 0.95f, cfg.confidenceThreshold + 0.12f * cleanupNorm);
+        if (srcMode == 1)
+        {
+            cfg.minFrequencyHz = 40.0f;
+            cfg.maxFrequencyHz = 2000.0f;
+            cfg.noteOnThresholdMs = std::min(cfg.noteOnThresholdMs, 15.0f + 12.0f * std::max(0.0f, cleanupNorm));
+            cfg.noteOffThresholdMs = std::min(cfg.noteOffThresholdMs, 55.0f);
+            cfg.yinThreshold = std::max(cfg.yinThreshold, 0.22f);
+        }
+        cfg.validate();
+
+        StreamingPitchPipeline offlinePipe;
+        offlinePipe.prepare(sr, cfg);
+
+        constexpr int block = 512;
+        NoteEvent evs[32];
+        int openIdx = -1;
+        int lastQ = -1;
+
+        for (int pos = 0; pos < totalSamples && tempCount < kMaxCapturedNotes; pos += block)
+        {
+            const int chunk = std::min(block, totalSamples - pos);
+            const int n = offlinePipe.process(mono.data() + pos, chunk, evs, 32);
+            for (int i = 0; i < n && tempCount < kMaxCapturedNotes; ++i)
+            {
+                if (evs[i].isNoteOn())
+                {
+                    const int raw = juce::jlimit(0, 127, evs[i].note + uiTranspose.load());
+                    fileKeyDetector.addMidiNote(raw, 1.0f);
+
+                    int outRoot = raw;
+                    if (scaleLockOn)
+                    {
+                        outRoot = ScaleEngine::quantizeNote(outRoot, scaleRootPc, activeMask,
+                                                            stickinessPct, 0.0f, lastQ);
+                        lastQ = outRoot;
+                    }
+
+                    std::array<int, 4> chordNotes { outRoot, -1, -1, -1 };
+                    const int chordCount = ScaleEngine::expandChord(outRoot, chordModeVal, activeMask, chordNotes);
+
+                    if (openIdx >= 0)
+                    {
+                        tempNotes[static_cast<size_t>(openIdx)].endSample = evs[i].startSample;
+                        tempNotes[static_cast<size_t>(openIdx)].open = false;
+                    }
+                    auto& cn = tempNotes[static_cast<size_t>(tempCount)];
+                    cn.notes = chordNotes;
+                    cn.noteCount = chordCount;
+                    cn.channel = outCh;
+                    cn.velocity = juce::jlimit(1, 127, evs[i].velocity);
+                    cn.startSample = evs[i].startSample;
+                    cn.endSample = evs[i].startSample;
+                    cn.open = true;
+                    openIdx = tempCount++;
+                }
+                else if (evs[i].isNoteOff() && openIdx >= 0)
+                {
+                    tempNotes[static_cast<size_t>(openIdx)].endSample =
+                        juce::jmax(tempNotes[static_cast<size_t>(openIdx)].startSample, evs[i].endSample);
+                    tempNotes[static_cast<size_t>(openIdx)].open = false;
+                    openIdx = -1;
+                }
+            }
+        }
+        if (openIdx >= 0)
+        {
+            tempNotes[static_cast<size_t>(openIdx)].endSample = totalSamples;
+            tempNotes[static_cast<size_t>(openIdx)].open = false;
+        }
+    }
+
+    // Dynamic Ghost Note Cleanup post-filter on transcribed notes
+    if (tempCount > 0 && ghostCleanupPct > 5.0f)
+    {
+        const double minCleanSec = (0.015 + 0.095 * static_cast<double>(ghostCleanupPct) / 100.0);
+        const int64_t minCleanSamples = static_cast<int64_t>(minCleanSec * sr);
+        const int minVel = static_cast<int>(std::round(static_cast<double>(ghostCleanupPct) * 0.35));
+        int kept = 0;
+        for (int i = 0; i < tempCount; ++i)
+        {
+            const auto& cn = tempNotes[static_cast<size_t>(i)];
+            const int64_t dur = cn.endSample - cn.startSample;
+            if (dur >= minCleanSamples && cn.velocity >= minVel)
+                tempNotes[static_cast<size_t>(kept++)] = cn;
+        }
+        tempCount = kept;
+    }
+
+    const auto detected = fileKeyDetector.detect();
+    if (detected.valid)
+    {
+        uiDetectedKeyRoot.store(detected.rootPc);
+        uiDetectedKeyType.store(static_cast<int>(detected.type));
+        uiDetectedKeyConf.store(detected.confidencePercent);
+        uiDetectedKeyValid.store(true);
+    }
+
+    if (tempCount <= 0)
+        return false;
+
+    finishedWriteCount = tempCount;
+    for (int i = 0; i < tempCount; ++i)
+        finishedNotes[static_cast<size_t>(i)] = tempNotes[static_cast<size_t>(i)];
+
+    finishedSampleRate = sr;
+    finishedBpm = 120.0;
+    finishedPpqValid = false;
+    takeNoteCount.store(tempCount);
+    takeDurationSeconds.store(static_cast<double>(totalSamples) / sr);
+    takeSerial.fetch_add(1);
+    takeReady.store(true);
+    takeState.store(TakeState::ready);
+    return true;
 }
 
 void MelodifyAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
@@ -731,7 +1917,13 @@ void MelodifyAudioProcessor::setStateInformation(const void* data, int sizeInByt
 {
     if (auto xml = getXmlFromBinary(data, sizeInBytes))
         if (xml->hasTagName(apvts.state.getType()))
+        {
             apvts.replaceState(juce::ValueTree::fromXml(*xml));
+            const juce::Identifier autoKey("melodifyAutoCapture");
+            if (apvts.state.hasProperty(autoKey))
+                autoCaptureEnabled.store(static_cast<bool>(apvts.state.getProperty(autoKey)),
+                                         std::memory_order_relaxed);
+        }
 }
 
 juce::AudioProcessorEditor* MelodifyAudioProcessor::createEditor()

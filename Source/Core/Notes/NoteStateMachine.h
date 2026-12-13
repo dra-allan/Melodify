@@ -59,6 +59,7 @@ private:
     // allocate, which is not allowed on the audio thread during prepare().
     float confidenceThreshold_ = 0.80f;
     float velocitySensitivity_ = 0.75f;
+    float pitchStickiness_ = 70.0f;
     int velocityOffset_ = 0;
     int midiChannel_ = 1;
 

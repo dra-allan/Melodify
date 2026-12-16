@@ -37,7 +37,8 @@ set(MELODIFYCORE_HEADERS
 )
 
 # --- Neural transcription engines (optional, ONNX Runtime) -----------------
-option(MELODIFY_NEURAL "Build neural transcription engines (ONNX Runtime)" OFF)
+# ONNX Runtime is downloaded automatically on macOS only, so default ON there.
+option(MELODIFY_NEURAL "Build neural transcription engines (ONNX Runtime)" ${APPLE})
 option(MELODIFY_COREML "Enable the ONNX Runtime CoreML execution provider (Apple)" OFF)
 
 list(APPEND MELODIFYCORE_SOURCES Neural/NeuralEngineFactory.cpp)
@@ -46,6 +47,16 @@ list(APPEND MELODIFYCORE_HEADERS Neural/NeuralEngine.h)
 list(APPEND MELODIFYCORE_HEADERS Neural/NeuralStreamer.h)
 
 if (MELODIFY_NEURAL)
+    # The model is gitignored, so fetch it (checksum-pinned) when it is missing.
+    set(_bp_model "${CMAKE_CURRENT_SOURCE_DIR}/../../Models/basic_pitch/nmp.onnx")
+    if (NOT EXISTS "${_bp_model}")
+        file(DOWNLOAD
+            "https://raw.githubusercontent.com/spotify/basic-pitch/v0.4.0/basic_pitch/saved_models/icassp_2022/nmp.onnx"
+            "${_bp_model}"
+            EXPECTED_HASH SHA256=2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec
+            TLS_VERIFY ON)
+    endif ()
+
     list(APPEND MELODIFYCORE_SOURCES Neural/BasicPitchEngine.cpp)
     list(APPEND MELODIFYCORE_HEADERS Neural/BasicPitchEngine.h)
     list(APPEND MELODIFYCORE_SOURCES Neural/KeyModelEngine.cpp)

@@ -76,7 +76,7 @@ if (TARGET juce::juce_audio_utils)
         NEEDS_MIDI_OUTPUT TRUE
         IS_MIDI_EFFECT FALSE
         EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-        COPY_PLUGIN_AFTER_BUILD ${COPY_PLUGIN_AFTER_BUILD}
+        COPY_PLUGIN_AFTER_BUILD FALSE  # enabled below, after bundling
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "Melodify needs microphone access for voice-to-MIDI"
         HARDENED_RUNTIME_ENABLED TRUE
@@ -144,6 +144,12 @@ if (MELODIFY_NEURAL AND TARGET Melodify AND ONNXRUNTIME_LIBRARY)
                 VERBATIM)
         endif ()
     endforeach ()
+endif ()
+
+# Must come after the bundling steps above: POST_BUILD commands run in the order
+# they are added, so an earlier copy installs a plugin without the model/runtime.
+if (TARGET Melodify AND COPY_PLUGIN_AFTER_BUILD)
+    juce_enable_copy_plugin_step(Melodify)
 endif ()
 
 # Processor-level tests

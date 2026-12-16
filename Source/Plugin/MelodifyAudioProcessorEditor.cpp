@@ -325,6 +325,9 @@ public:
     void setTelemetry(const LiveTelemetry& telemetry)
     {
         live = telemetry;
+        if (processor.getOfflineImportState() == MelodifyAudioProcessor::OfflineImportState::processing
+            && activeTab == Tab::Play)
+            setActiveTab(Tab::Transcription);
 
         // Update live Hint Bar from hovered component tooltip
         juce::String newHint = "Tip: Enable AUTO to capture takes as you play, or press REC — hover any control for help.";
@@ -571,7 +574,7 @@ public:
                          juce::Justification::centredRight,
                          Ui::tracked(Ui::monoFont(8.5f), 0.10f), pal.outline);
 
-            Ui::drawText(g, "AUDYO MACHINE  /  V2.3",
+            Ui::drawText(g, "AUDYO MACHINE  /  V2.4",
                          {footer.getRight() - 220, footer.getY(), 202, footer.getHeight()},
                          juce::Justification::centredRight,
                          Ui::tracked(Ui::monoFont(8.5f), 0.12f), pal.outline);

@@ -35,7 +35,7 @@ private:
     juce::Label title, detail, status, noteLabel, keySuggestion;
     juce::Label pitchLabel, startLabel, lengthLabel, velocityLabel;
     juce::TextButton loadButton { "Load Audio" }, analyzeButton { "Transcribe" }, exportButton { "Export MIDI" }, dragMidiButton { "Drag MIDI to DAW" }, stemsButton { "Show Stems" }, undoButton { "Undo" }, quantizeButton { "Quantize" }, applyKeyButton { "Use detected key" };
-    juce::ComboBox engineBox, noteBox, gridBox;
+    juce::ComboBox engineBox, noteBox, gridBox, strengthBox;
     juce::ToggleButton dynamicsButton { "Keep sung dynamics" }, scaleButton { "Correct to scale" };
     juce::Slider pitchSlider, startSlider, lengthSlider, velocitySlider;
     std::unique_ptr<juce::FileChooser> chooser;

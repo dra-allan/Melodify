@@ -3,7 +3,7 @@
 **Date:** 2026-12-12
 **Repo:** github.com/dra-allan/Melodify, branch `main` (HEAD `5a2369e`)
 **Local path:** `/Users/draallan/Desktop/Melodify` (previous clone kept at `Melodify-old`)
-**Version:** 2.3.0 (Info.plist confirmed)
+**Version:** 2.4.0
 
 **Use scope (2026-12-12b, SUPERSEDES earlier note):** **commercial distribution.** The product may be sold/distributed. The workflow is: record/collect an audio loop → play it back into the plugin → transcribe to MIDI, plus live performance. Because this is now commercial, the earlier personal-use allowance for MuScriptor's **CC BY-NC 4.0 weights is revoked** — MuScriptor stays out. Neural transcription is instead delivered via the commercially-licensed stack in **Phase J** (Demucs MIT, Basic Pitch Apache-2.0, ByteDance piano CC-BY-4.0, YAMNet Apache-2.0, ONNX Runtime MIT).
 
@@ -421,6 +421,12 @@ Priority user case: short dry vocal melody takes (soft singing, humming, headset
 Current implementation milestone: dedicated Voice (fast) offline path, quiet-take gain recovery, piano-roll move/resize/pitch edit, explicit quantize + undo, dynamics preserve/flatten control, detected-key apply action, and timing-preserving MIDI export. Accuracy claims are blocked on usable ground truth: the vocal WAV in `Tests/PolyCorpus2/audio/` has a MIDI reference symlink whose Desktop target is absent. Restore a local reference MIDI and add several soft headset takes with different ranges and phrase lengths before tuning thresholds further.
 
 Follow-up expression milestone: capture a continuous pitch curve alongside note events; export it as MIDI pitch-bend data; add preserve/reduce/flatten expression choices; and make note-on/off cleanup independently adjustable. The current note-only imported-audio representation cannot preserve a sung vibrato curve, so do not imply that it does.
+
+### 11.7 User feedback and integrated transcription workflow (2026-12-16)
+
+The vocal path is fast and already produces useful notes. The user's observed gaps are guitar-mode latency, MIDI timing that does not follow the DAW tempo, unclear control names, limited piano-roll space/keyboard, unreliable stem access and a non-working new drag button (retain the existing working drag behavior), missing triplet/strength quantize choices, and the sense that transcription is separate from the live plugin. Prioritize short vocal melodies, then guitar and polyphonic mixes. Keep one shared offline-engine selector on the Play and Transcribe screens, send imported audio to Transcribe automatically, and make the piano roll the central place to review/edit MIDI. Planned follow-up includes pitch-bend/vibrato controls and extraction of bass, topline, or chord MIDI from polyphonic results. Guitar and Demucs runtimes still need profiling against the local corpus before optimization claims.
+
+Version 2.4 implementation: imported MIDI adopts the most recently reported DAW tempo; quantize supports eighth/sixteenth/thirty-second straight and triplet grids with 25–100% strength; the roll has a labeled keyboard and uses more vertical space; engine choice is mirrored on Play; audio transcription navigates to its own screen; stem files are selectable from the stem action. Bass/topline/chord extraction and note-to-chord editing remain follow-up work because the current result model flattens each detected event to one pitch.
 
 ### 11.5 Drum references
 

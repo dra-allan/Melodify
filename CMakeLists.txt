@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Melodify VERSION 2.3.0 LANGUAGES CXX C)
+project(Melodify VERSION 2.4.0 LANGUAGES CXX C)
 
 # C++ settings
 set(CMAKE_CXX_STANDARD 23)

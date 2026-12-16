@@ -64,6 +64,8 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState& getAPVTS() { return apvts; }
+    double getHostTempoBpm() const noexcept { return hostTempoBpm.load(std::memory_order_relaxed); }
+    double getFinishedTakeBpm() const noexcept { return finishedBpm > 0.0 ? finishedBpm : 120.0; }
 
     // --- UI accessors (message thread) ---
     int   getCurrentNote()       const noexcept { return uiCurrentNote.load(); }
@@ -361,6 +363,7 @@ private:
     bool takePpqValid = false;
 
     double finishedBpm = 120.0;
+    std::atomic<double> hostTempoBpm { 120.0 };
     double finishedSampleRate = 44100.0;
     double finishedBarStartPpq = 0.0;
     double finishedTakeStartPpq = 0.0;

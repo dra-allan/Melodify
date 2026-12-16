@@ -70,6 +70,15 @@ PlayView::PlayView(MelodifyAudioProcessor& p, const MelodifyLookAndFeel& lnf)
     sourceAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor.getAPVTS(), ParameterIDs::sourceMode, sourceBox);
 
+    offlineEngineBox.addItem("Auto", 1); offlineEngineBox.addItem("Basic Pitch", 2);
+    offlineEngineBox.addItem("Piano", 3); offlineEngineBox.addItem("Guitar", 4);
+    offlineEngineBox.addItem("Demucs", 5); offlineEngineBox.addItem("Voice (fast)", 6);
+    offlineEngineBox.setTooltip("Audio-to-MIDI model. Voice (fast) is best for sung melodies; guitar and mix models take longer.");
+    if (auto* model = processor.getAPVTS().getRawParameterValue(ParameterIDs::offlineModel))
+        offlineEngineBox.setSelectedId(static_cast<int>(model->load()) + 1, juce::dontSendNotification);
+    offlineEngineBox.onChange = [this] { if (auto* param = processor.getAPVTS().getParameter(ParameterIDs::offlineModel)) param->setValueNotifyingHost(param->convertTo0to1(static_cast<float>(offlineEngineBox.getSelectedId() - 1))); };
+    addAndMakeVisible(offlineEngineBox);
+
     loadAudioButton.setMouseCursor(juce::MouseCursor::PointingHandCursor);
     loadAudioButton.setTooltip("Load or drop a WAV/AIFF/MP3 sample to auto-detect its Key and export a draggable MIDI take.");
     loadAudioButton.onClick = [this] { openAudioFileChooser(); };
@@ -355,8 +364,10 @@ void PlayView::resized()
                               inputLayout.content.getWidth(), 20);
     ghostCleanupSlider.setBounds(inputLayout.content.getX(), inputLayout.cleanupY + 14,
                                  inputLayout.content.getWidth(), 20);
-    loadAudioButton.setBounds(inputLayout.content.getX(), inputLayout.loadBtnY,
-                              inputLayout.content.getWidth(), 26);
+    auto loadRow = inputLayout.content.withY(inputLayout.loadBtnY).withHeight(26);
+    offlineEngineBox.setBounds(loadRow.removeFromLeft((loadRow.getWidth() - 6) / 2));
+    loadRow.removeFromLeft(6);
+    loadAudioButton.setBounds(loadRow);
 }
 
 void PlayView::paint(juce::Graphics& g)

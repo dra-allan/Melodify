@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-09  
 **Repo:** `github.com/dra-allan/Melodify` (`main`)  
-**Version:** 2.3.0  
+**Version:** 2.4.0
 **Related:** [Project-Status-Roadmap.md](Project-Status-Roadmap.md), [melodify_design_system.md](../../UI%20design/melodify_design_system.md)
 
 ---
@@ -37,7 +37,7 @@
 - **Input column:** `INPUT LEVEL` dB + meter bar, interactive `INPUT GAIN` slider, read-only rows (`RANGE`, `MIDI CH`, `WINDOW`, `HOP`), interactive `TRANSPOSE` slider, and `SIGNAL / SILENCE` LED.
 - **Center Pitch well:** Confidence ring + 48-tick track, `VOICED / SILENT`, note name, `Hz`, cents bar (`±50 ct`), and interactive `CONFIDENCE / GATE` slider.
 - **Output column:** `MIDI` LED, `LAST NOTE` + velocity, `EVENTS` (`ON / OFF`), read-only rows (`ON HOLD`, `OFF HOLD`, `MIN LEN`), and rotary `SENSITIVITY` knob (`MIN PERIODICITY %`).
-- **Footer:** `MIDI OUT` LED (`VIRTUAL PORT` / `TO HOST`) and `AUDYO MACHINE / V2.3`.
+- **Footer:** `MIDI OUT` LED (`VIRTUAL PORT` / `TO HOST`) and `AUDYO MACHINE / V2.4`.
 
 ---
 

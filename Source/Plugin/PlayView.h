@@ -66,6 +66,7 @@ private:
 
     juce::ComboBox sourceBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> sourceAttachment;
+    juce::ComboBox offlineEngineBox;
     juce::TextButton loadAudioButton { "Load Audio" };
 
     juce::Slider sensitivityKnob;

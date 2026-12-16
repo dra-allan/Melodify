@@ -607,6 +607,8 @@ void MelodifyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             }
         }
     }
+    if (blockBpm > 0.0)
+        hostTempoBpm.store(blockBpm, std::memory_order_relaxed);
 
     if (!barStartValid && ppqValid)
     {
@@ -2643,7 +2645,7 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
         finishedNotes[static_cast<size_t>(i)] = tempNotes[static_cast<size_t>(i)];
 
     finishedSampleRate = sr;
-    finishedBpm = 120.0;
+    finishedBpm = hostTempoBpm.load(std::memory_order_relaxed);
     finishedPpqValid = false;
     finishedTakeStartSample = 0;
     finishedTakeStartPpq = 0.0;

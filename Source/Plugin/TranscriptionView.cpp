@@ -34,7 +34,8 @@ TranscriptionView::TranscriptionView(MelodifyAudioProcessor& p, const MelodifyLo
     engineBox.onChange = [this] { setIntParam(processor, ParameterIDs::offlineModel, engineBox.getSelectedId() - 1); };
     addAndMakeVisible(engineBox);
     noteBox.onChange = [this] { selectedNote = noteBox.getSelectedId() - 1; selectNote(); }; addAndMakeVisible(noteBox);
-    gridBox.addItem("1/8", 1); gridBox.addItem("1/16", 2); gridBox.addItem("1/32", 3); gridBox.setSelectedId(2); addAndMakeVisible(gridBox);
+    gridBox.addItem("1/8", 1); gridBox.addItem("1/8 triplet", 2); gridBox.addItem("1/16", 3); gridBox.addItem("1/16 triplet", 4); gridBox.addItem("1/32", 5); gridBox.addItem("1/32 triplet", 6); gridBox.setSelectedId(3); gridBox.setTooltip("Choose the rhythmic grid used by Quantize."); addAndMakeVisible(gridBox);
+    strengthBox.addItem("100%", 1); strengthBox.addItem("75%", 2); strengthBox.addItem("50%", 3); strengthBox.addItem("25%", 4); strengthBox.setSelectedId(1); strengthBox.setTooltip("How far notes move toward the selected grid. 100% snaps fully to it."); addAndMakeVisible(strengthBox);
     noteLabel.setText("Selected note", juce::dontSendNotification);
     pitchLabel.setText("Pitch", juce::dontSendNotification); startLabel.setText("Start", juce::dontSendNotification); lengthLabel.setText("Length", juce::dontSendNotification); velocityLabel.setText("Velocity", juce::dontSendNotification);
     dynamicsButton.setToggleState(true, juce::dontSendNotification); dynamicsButton.setTooltip("Keep the velocity captured from your singing. Turn off to use a uniform velocity of 100."); dynamicsButton.onClick = [this] { applyDynamicsMode(); }; addAndMakeVisible(dynamicsButton);
@@ -59,7 +60,7 @@ TranscriptionView::TranscriptionView(MelodifyAudioProcessor& p, const MelodifyLo
         if (!juce::DragAndDropContainer::performExternalDragDropOfFiles(files, false, this))
             status.setText("MIDI is ready. Use Export MIDI if this DAW does not accept drag and drop.", juce::dontSendNotification);
     };
-    stemsButton.onClick = [this] { const auto files = processor.getSeparatedStemFiles(); if (!files.isEmpty()) files.getFirst().getParentDirectory().revealToUser(); };
+    stemsButton.onClick = [this] { const auto files = processor.getSeparatedStemFiles(); if (files.isEmpty()) { status.setText("No separated stems are available for this take.", juce::dontSendNotification); return; } juce::PopupMenu menu; for (int i = 0; i < files.size(); ++i) menu.addItem(i + 1, files[i].getFileName()); menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&stemsButton), [files](int result) { if (result > 0 && result <= files.size()) files[result - 1].revealToUser(); }); };
     undoButton.onClick = [this] { undo(); };
     quantizeButton.onClick = [this] { quantize(); };
     applyKeyButton.onClick = [this]
@@ -182,12 +183,19 @@ void TranscriptionView::undo()
 void TranscriptionView::quantize()
 {
     if (notes.empty()) return; pushUndo();
-    const double grid = gridBox.getSelectedId() == 1 ? 0.25 : (gridBox.getSelectedId() == 3 ? 0.0625 : 0.125);
+    const double beat = 60.0 / juce::jmax(1.0, processor.getFinishedTakeBpm());
+    const double quarterFractions[] = { 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 1.0 / 12.0 };
+    const int gridIndex = juce::jlimit(0, 5, gridBox.getSelectedId() - 1);
+    const double grid = beat * quarterFractions[gridIndex];
+    const double strength = std::array<double, 4> { 1.0, 0.75, 0.5, 0.25 }[static_cast<size_t>(juce::jlimit(0, 3, strengthBox.getSelectedId() - 1))];
     for (size_t i = 0; i < notes.size(); ++i)
     {
         auto& n = notes[i];
-        n.startSeconds = std::max(0.0, std::round(n.startSeconds / grid) * grid);
-        n.durationSeconds = std::max(grid, std::round(n.durationSeconds / grid) * grid);
+        const double snappedStart = std::round(n.startSeconds / grid) * grid;
+        const double snappedEnd = std::round((n.startSeconds + n.durationSeconds) / grid) * grid;
+        n.startSeconds = std::max(0.0, n.startSeconds + (snappedStart - n.startSeconds) * strength);
+        const double targetDuration = std::max(grid, snappedEnd - snappedStart);
+        n.durationSeconds = std::max(0.03, n.durationSeconds + (targetDuration - n.durationSeconds) * strength);
         processor.editTakeNote(static_cast<int>(i), n);
     }
     status.setText("Notes quantized. Undo restores the performed timing.", juce::dontSendNotification); repaint();
@@ -223,6 +231,17 @@ void TranscriptionView::paint(juce::Graphics& g)
     if (rollArea.isEmpty()) return;
     constexpr int lo = 40, hi = 88; const double seconds = visibleSeconds();
     const double rowHeight = static_cast<double>(rollArea.getHeight()) / 49.0; const double px = rollArea.getWidth() / seconds;
+    constexpr int keyboardWidth = 36;
+    for (int note = lo; note <= hi; ++note)
+    {
+        const int y = rollArea.getBottom() - juce::roundToInt((note - lo + 1) * rowHeight);
+        const int pitchClass = note % 12;
+        const bool black = pitchClass == 1 || pitchClass == 3 || pitchClass == 6 || pitchClass == 8 || pitchClass == 10;
+        const juce::Rectangle<int> key(rollArea.getX() - keyboardWidth, y, keyboardWidth, juce::jmax(1, juce::roundToInt(rowHeight)));
+        g.setColour(black ? juce::Colour(0xff242832) : juce::Colour(0xffd9dce2)); g.fillRect(key);
+        g.setColour(juce::Colour(0xff646a75)); g.drawRect(key, 1);
+        if (!black && key.getHeight() >= 10) { g.setColour(juce::Colour(0xff242832)); g.setFont(juce::Font(juce::FontOptions(9.0f))); g.drawText(juce::MidiMessage::getMidiNoteName(note, true, true, 4), key.reduced(3, 0), juce::Justification::centredLeft, false); }
+    }
     g.saveState(); g.reduceClipRegion(rollArea);
     for (int note = lo; note <= hi; ++note)
     {
@@ -245,8 +264,8 @@ void TranscriptionView::resized()
     auto row = r.removeFromTop(32); loadButton.setBounds(row.removeFromLeft(104)); row.removeFromLeft(8); engineBox.setBounds(row.removeFromLeft(186)); row.removeFromLeft(8); analyzeButton.setBounds(row.removeFromLeft(100)); row.removeFromLeft(8); exportButton.setBounds(row.removeFromLeft(104)); row.removeFromLeft(8); stemsButton.setBounds(row.removeFromLeft(92)); row.removeFromLeft(8); undoButton.setBounds(row.removeFromLeft(58));
     r.removeFromTop(5); row = r.removeFromTop(28); status.setBounds(row.removeFromLeft(juce::jmax(220, row.getWidth() - 345))); dynamicsButton.setBounds(row.removeFromLeft(155)); scaleButton.setBounds(row.removeFromLeft(125)); applyKeyButton.setBounds(row.removeFromLeft(130));
     r.removeFromTop(2); keySuggestion.setBounds(r.removeFromTop(22));
-    const int editorHeight = juce::jlimit(110, 340, r.getHeight() * 2 / 3); rollArea = r.removeFromTop(editorHeight).reduced(2, 0); r.removeFromTop(6);
-    auto tools = r.removeFromTop(26); noteLabel.setBounds(tools.removeFromLeft(98)); noteBox.setBounds(tools.removeFromLeft(160)); tools.removeFromLeft(8); gridBox.setBounds(tools.removeFromLeft(74)); tools.removeFromLeft(8); quantizeButton.setBounds(tools.removeFromLeft(94)); tools.removeFromLeft(8); dragMidiButton.setBounds(tools.removeFromLeft(130));
+    const int editorHeight = juce::jlimit(150, 520, r.getHeight() * 3 / 4); rollArea = r.removeFromTop(editorHeight).reduced(2, 0); rollArea.setX(rollArea.getX() + 38); rollArea.setWidth(juce::jmax(1, rollArea.getWidth() - 38)); r.removeFromTop(6);
+    auto tools = r.removeFromTop(26); noteLabel.setBounds(tools.removeFromLeft(88)); noteBox.setBounds(tools.removeFromLeft(130)); tools.removeFromLeft(6); gridBox.setBounds(tools.removeFromLeft(112)); tools.removeFromLeft(6); strengthBox.setBounds(tools.removeFromLeft(62)); tools.removeFromLeft(6); quantizeButton.setBounds(tools.removeFromLeft(84)); tools.removeFromLeft(6); dragMidiButton.setBounds(tools.removeFromLeft(122));
     r.removeFromTop(5);
     const std::array<std::pair<juce::Label*, juce::Slider*>, 4> fields {{{&pitchLabel,&pitchSlider},{&startLabel,&startSlider},{&lengthLabel,&lengthSlider},{&velocityLabel,&velocitySlider}}};
     for (const auto& [label, slider] : fields) { auto line = r.removeFromTop(24); label->setBounds(line.removeFromLeft(70)); slider->setBounds(line); r.removeFromTop(1); }

@@ -268,7 +268,9 @@ bool MelodifyAudioProcessor::editTakeNote(int index, const EditableTakeNote& not
         n.startPpq = finishedTakeStartPpq + note.startSeconds * finishedBpm / 60.0;
         n.endPpq = n.startPpq + note.durationSeconds * finishedBpm / 60.0;
     }
-    n.noteCount = 1;
+    // An editable event may contain a chord or several detected pitches.
+    // The piano roll edits the lead pitch, timing, and velocity for the whole
+    // event; keep the other captured voices intact for MIDI export.
     return true;
 }
 

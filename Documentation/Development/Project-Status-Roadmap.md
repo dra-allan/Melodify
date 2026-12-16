@@ -3,7 +3,7 @@
 **Date:** 2026-12-12
 **Repo:** github.com/dra-allan/Melodify, branch `main` (HEAD `5a2369e`)
 **Local path:** `/Users/draallan/Desktop/Melodify` (previous clone kept at `Melodify-old`)
-**Version:** 2.4.0
+**Version:** 2.4.1
 
 **Use scope (2026-12-12b, SUPERSEDES earlier note):** **commercial distribution.** The product may be sold/distributed. The workflow is: record/collect an audio loop → play it back into the plugin → transcribe to MIDI, plus live performance. Because this is now commercial, the earlier personal-use allowance for MuScriptor's **CC BY-NC 4.0 weights is revoked** — MuScriptor stays out. Neural transcription is instead delivered via the commercially-licensed stack in **Phase J** (Demucs MIT, Basic Pitch Apache-2.0, ByteDance piano CC-BY-4.0, YAMNet Apache-2.0, ONNX Runtime MIT).
 
@@ -427,6 +427,8 @@ Follow-up expression milestone: capture a continuous pitch curve alongside note 
 The vocal path is fast and already produces useful notes. The user's observed gaps are guitar-mode latency, MIDI timing that does not follow the DAW tempo, unclear control names, limited piano-roll space/keyboard, unreliable stem access and a non-working new drag button (retain the existing working drag behavior), missing triplet/strength quantize choices, and the sense that transcription is separate from the live plugin. Prioritize short vocal melodies, then guitar and polyphonic mixes. Keep one shared offline-engine selector on the Play and Transcribe screens, send imported audio to Transcribe automatically, and make the piano roll the central place to review/edit MIDI. Planned follow-up includes pitch-bend/vibrato controls and extraction of bass, topline, or chord MIDI from polyphonic results. Guitar and Demucs runtimes still need profiling against the local corpus before optimization claims.
 
 Version 2.4 implementation: imported MIDI adopts the most recently reported DAW tempo; quantize supports eighth/sixteenth/thirty-second straight and triplet grids with 25–100% strength; the roll has a labeled keyboard and uses more vertical space; engine choice is mirrored on Play; audio transcription navigates to its own screen; stem files are selectable from the stem action. Bass/topline/chord extraction and note-to-chord editing remain follow-up work because the current result model flattens each detected event to one pitch.
+
+Version 2.4.1 UI and MIDI follow-up: reorganized the transcription controls into compact workflow rows so the note editor gets more room at common plugin sizes; tooltips now explain engine tradeoffs and stem behavior. Editing the visible lead pitch, timing, or velocity now preserves any additional pitches already grouped into that detected event when exporting MIDI. Independent voice selection and bass/topline/chord extraction remain follow-up work.
 
 ### 11.5 Drum references
 

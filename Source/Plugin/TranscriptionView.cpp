@@ -23,12 +23,19 @@ TranscriptionView::TranscriptionView(MelodifyAudioProcessor& p, const MelodifyLo
     title.setFont(juce::Font(juce::FontOptions(22.0f, juce::Font::bold)));
     detail.setText("Sing into the DAW or load a dry vocal take. Review the melody, then drag MIDI into your arrangement.", juce::dontSendNotification);
     status.setText("Ready for audio", juce::dontSendNotification);
+    status.setColour(juce::Label::textColourId, juce::Colour(0xffaab3c1));
+    noteLabel.setText("Edit note", juce::dontSendNotification);
+    pitchLabel.setText("Pitch", juce::dontSendNotification);
+    startLabel.setText("Start (s)", juce::dontSendNotification);
+    lengthLabel.setText("Length (s)", juce::dontSendNotification);
+    velocityLabel.setText("Velocity", juce::dontSendNotification);
     for (auto* label : { &title, &detail, &status, &noteLabel, &pitchLabel, &startLabel, &lengthLabel, &velocityLabel, &keySuggestion }) addAndMakeVisible(*label);
     loadButton.onClick = [this] { loadAudio(); };
     analyzeButton.onClick = [this] { if (!processorAudio.existsAsFile()) { status.setText("Load an audio file first", juce::dontSendNotification); return; } notes.clear(); status.setText("Transcribing audio…", juce::dontSendNotification); processor.queueAudioFileTranscription(processorAudio); };
     addAndMakeVisible(loadButton); addAndMakeVisible(analyzeButton); addAndMakeVisible(exportButton); addAndMakeVisible(dragMidiButton); addAndMakeVisible(stemsButton);
     addAndMakeVisible(undoButton); addAndMakeVisible(quantizeButton); addAndMakeVisible(applyKeyButton);
     engineBox.addItem("Auto", 1); engineBox.addItem("Basic Pitch", 2); engineBox.addItem("Piano", 3); engineBox.addItem("Guitar", 4); engineBox.addItem("Demucs + Basic Pitch", 5); engineBox.addItem("Voice (fast)", 6);
+    engineBox.setTooltip("Choose the transcription model. Voice (fast) is tuned for sung melody; Guitar and Demucs can take longer.");
     const auto* selectedModel = processor.getAPVTS().getRawParameterValue(ParameterIDs::offlineModel);
     engineBox.setSelectedId(selectedModel != nullptr ? static_cast<int>(selectedModel->load()) + 1 : 6, juce::dontSendNotification);
     engineBox.onChange = [this] { setIntParam(processor, ParameterIDs::offlineModel, engineBox.getSelectedId() - 1); };
@@ -60,6 +67,7 @@ TranscriptionView::TranscriptionView(MelodifyAudioProcessor& p, const MelodifyLo
         if (!juce::DragAndDropContainer::performExternalDragDropOfFiles(files, false, this))
             status.setText("MIDI is ready. Use Export MIDI if this DAW does not accept drag and drop.", juce::dontSendNotification);
     };
+    stemsButton.setTooltip("Open the audio stems created by the Demucs transcription mode.");
     stemsButton.onClick = [this] { const auto files = processor.getSeparatedStemFiles(); if (files.isEmpty()) { status.setText("No separated stems are available for this take.", juce::dontSendNotification); return; } juce::PopupMenu menu; for (int i = 0; i < files.size(); ++i) menu.addItem(i + 1, files[i].getFileName()); menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&stemsButton), [files](int result) { if (result > 0 && result <= files.size()) files[result - 1].revealToUser(); }); };
     undoButton.onClick = [this] { undo(); };
     quantizeButton.onClick = [this] { quantize(); };
@@ -260,14 +268,49 @@ void TranscriptionView::paint(juce::Graphics& g)
 }
 void TranscriptionView::resized()
 {
-    auto r = getLocalBounds().reduced(36, 24); title.setBounds(r.removeFromTop(30)); detail.setBounds(r.removeFromTop(26)); r.removeFromTop(8);
-    auto row = r.removeFromTop(32); loadButton.setBounds(row.removeFromLeft(104)); row.removeFromLeft(8); engineBox.setBounds(row.removeFromLeft(186)); row.removeFromLeft(8); analyzeButton.setBounds(row.removeFromLeft(100)); row.removeFromLeft(8); exportButton.setBounds(row.removeFromLeft(104)); row.removeFromLeft(8); stemsButton.setBounds(row.removeFromLeft(92)); row.removeFromLeft(8); undoButton.setBounds(row.removeFromLeft(58));
-    r.removeFromTop(5); row = r.removeFromTop(28); status.setBounds(row.removeFromLeft(juce::jmax(220, row.getWidth() - 345))); dynamicsButton.setBounds(row.removeFromLeft(155)); scaleButton.setBounds(row.removeFromLeft(125)); applyKeyButton.setBounds(row.removeFromLeft(130));
-    r.removeFromTop(2); keySuggestion.setBounds(r.removeFromTop(22));
-    const int editorHeight = juce::jlimit(150, 520, r.getHeight() * 3 / 4); rollArea = r.removeFromTop(editorHeight).reduced(2, 0); rollArea.setX(rollArea.getX() + 38); rollArea.setWidth(juce::jmax(1, rollArea.getWidth() - 38)); r.removeFromTop(6);
-    auto tools = r.removeFromTop(26); noteLabel.setBounds(tools.removeFromLeft(88)); noteBox.setBounds(tools.removeFromLeft(130)); tools.removeFromLeft(6); gridBox.setBounds(tools.removeFromLeft(112)); tools.removeFromLeft(6); strengthBox.setBounds(tools.removeFromLeft(62)); tools.removeFromLeft(6); quantizeButton.setBounds(tools.removeFromLeft(84)); tools.removeFromLeft(6); dragMidiButton.setBounds(tools.removeFromLeft(122));
+    auto r = getLocalBounds().reduced(24, 18);
+    title.setBounds(r.removeFromTop(28));
+    detail.setBounds(r.removeFromTop(22));
+    r.removeFromTop(5);
+    auto row = r.removeFromTop(32);
+    constexpr int gap = 6;
+    loadButton.setBounds(row.removeFromLeft(92)); row.removeFromLeft(gap);
+    undoButton.setBounds(row.removeFromRight(58)); row.removeFromRight(gap);
+    stemsButton.setBounds(row.removeFromRight(82)); row.removeFromRight(gap);
+    exportButton.setBounds(row.removeFromRight(88)); row.removeFromRight(gap);
+    analyzeButton.setBounds(row.removeFromRight(94)); row.removeFromRight(gap);
+    engineBox.setBounds(row);
+
+    r.removeFromTop(4);
+    status.setBounds(r.removeFromTop(20));
+    r.removeFromTop(2);
+    row = r.removeFromTop(28);
+    dynamicsButton.setBounds(row.removeFromLeft(juce::jmin(154, row.getWidth() / 3)));
+    row.removeFromLeft(gap);
+    scaleButton.setBounds(row.removeFromLeft(juce::jmin(132, row.getWidth() / 2)));
+    row.removeFromLeft(gap);
+    applyKeyButton.setBounds(row.removeFromLeft(juce::jmin(142, row.getWidth())));
+    keySuggestion.setBounds(row);
+    r.removeFromTop(3);
+    const int bottomToolsHeight = 26 + 5 + 4 * 24 + 3;
+    const int editorHeight = juce::jmax(70, r.getHeight() - bottomToolsHeight - 5);
+    rollArea = r.removeFromTop(editorHeight).reduced(2, 0);
+    rollArea.setX(rollArea.getX() + 38);
+    rollArea.setWidth(juce::jmax(1, rollArea.getWidth() - 38));
+    r.removeFromTop(5);
+    auto tools = r.removeFromTop(26);
+    noteLabel.setBounds(tools.removeFromLeft(64));
+    noteBox.setBounds(tools.removeFromLeft(juce::jmin(148, tools.getWidth())));
+    tools.removeFromLeft(gap);
+    gridBox.setBounds(tools.removeFromLeft(juce::jmin(108, tools.getWidth())));
+    tools.removeFromLeft(gap);
+    strengthBox.setBounds(tools.removeFromLeft(juce::jmin(62, tools.getWidth())));
+    tools.removeFromLeft(gap);
+    quantizeButton.setBounds(tools.removeFromLeft(juce::jmin(82, tools.getWidth())));
+    tools.removeFromLeft(gap);
+    dragMidiButton.setBounds(tools);
     r.removeFromTop(5);
     const std::array<std::pair<juce::Label*, juce::Slider*>, 4> fields {{{&pitchLabel,&pitchSlider},{&startLabel,&startSlider},{&lengthLabel,&lengthSlider},{&velocityLabel,&velocitySlider}}};
-    for (const auto& [label, slider] : fields) { auto line = r.removeFromTop(24); label->setBounds(line.removeFromLeft(70)); slider->setBounds(line); r.removeFromTop(1); }
+    for (const auto& [label, slider] : fields) { auto line = r.removeFromTop(24); label->setBounds(line.removeFromLeft(78)); slider->setBounds(line); r.removeFromTop(1); }
 }
 }

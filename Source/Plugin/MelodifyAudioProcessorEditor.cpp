@@ -574,7 +574,7 @@ public:
                          juce::Justification::centredRight,
                          Ui::tracked(Ui::monoFont(8.5f), 0.10f), pal.outline);
 
-            Ui::drawText(g, "AUDYO MACHINE  /  V2.4",
+            Ui::drawText(g, "AUDYO MACHINE  /  V2.4.1",
                          {footer.getRight() - 220, footer.getY(), 202, footer.getHeight()},
                          juce::Justification::centredRight,
                          Ui::tracked(Ui::monoFont(8.5f), 0.12f), pal.outline);

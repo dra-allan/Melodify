@@ -1,5 +1,5 @@
 Melodify — Voice-to-MIDI Plugin
-Version 2.4.0
+Version 2.4.1
 
 Copyright (c) 2026 AUDYO MACHINE. All rights reserved.
 

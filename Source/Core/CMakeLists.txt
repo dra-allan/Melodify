@@ -125,6 +125,14 @@ if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(MelodifyCore PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# JUCE compiles the plugin with hidden symbol visibility. Keep the static core
+# consistent: ONNX Runtime's C++ API has weak inline globals, and exposing them
+# from the core while hiding the plugin copies lets a DAW interpose the wrong
+# Ort::Global<void>::api_ instance (observed as a null dereference in Ort::Env).
+if (APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(MelodifyCore PRIVATE -fvisibility=hidden -fvisibility-inlines-hidden)
+endif()
+
 # --- Command-line runner --------------------------------------------------
 
 add_executable(melodify_cli Tools/melodify_cli.cpp)

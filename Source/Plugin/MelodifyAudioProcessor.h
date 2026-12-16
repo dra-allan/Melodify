@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #include "MelodifyParameters.h"
@@ -142,9 +143,21 @@ public:
     /// thread after recording has stopped. Returns an empty File on failure.
     juce::File writeTakeMidiFile() const;
 
-    /// Transcribe an audio file (WAV/AIFF/MP3/FLAC) offline on the message thread
-    /// into a ready-to-drag MIDI take and update the detected Key.
+    /// Transcribe an audio file into a ready-to-drag MIDI take. This is the
+    /// worker entry point; use queueAudioFileTranscription from the UI.
     bool transcribeAudioFile(const juce::File& file);
+
+    enum class OfflineImportState { idle, processing, complete, noNotes, failed, modelUnavailable };
+    bool queueAudioFileTranscription(const juce::File& file);
+    struct EditableTakeNote { int pitch = 60, velocity = 80; double startSeconds = 0.0, durationSeconds = 0.1; };
+    std::vector<EditableTakeNote> copyEditableTakeNotes() const;
+    bool editTakeNote(int index, const EditableTakeNote& note);
+    bool exportTakeMidi(const juce::File& destination) const;
+    juce::Array<juce::File> getSeparatedStemFiles() const;
+    OfflineImportState getOfflineImportState() const noexcept
+    {
+        return static_cast<OfflineImportState>(offlineImportState.load(std::memory_order_acquire));
+    }
 
     // --- Neural engine status (message thread) ---
     int getLiveEngineMode() const noexcept;
@@ -350,13 +363,20 @@ private:
     double finishedBpm = 120.0;
     double finishedSampleRate = 44100.0;
     double finishedBarStartPpq = 0.0;
+    double finishedTakeStartPpq = 0.0;
+    int64_t finishedTakeStartSample = 0;
     double finishedBeatsPerBar = 4.0;
     int finishedTimeSigNumerator = 4;
     int finishedTimeSigDenominator = 4;
     bool finishedPpqValid = false;
+    bool finishedImportedAudio = false;
 
     std::atomic<TakeState> takeState { TakeState::idle };
     std::atomic<bool> takeReady { false };
+    std::atomic<int> offlineImportState { static_cast<int>(OfflineImportState::idle) };
+    juce::Array<juce::File> separatedStemFiles;
+    mutable std::mutex separatedStemMutex;
+    juce::ThreadPool offlineTranscriptionPool { 1 };
     std::atomic<bool> takeStartRequest { false };
     std::atomic<bool> takeStopRequest { false };
 

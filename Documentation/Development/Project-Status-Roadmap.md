@@ -414,6 +414,14 @@ Aim for **25–35 loops**, each **8–20 s**, 44.1 or 48 kHz WAV (16/24-bit), dr
 
 Baseline (2026-12-12): 17.5% F1 exact / 18.5% +/-1 (notes, 6 voices, min-sal 0.4); mean fidelity 0.761. The low F1 is dominated by reference incompleteness on mixes, not only detector error. Treat changes as relative improvements on this fixed corpus, and use `fid` to check that a "gain" is not just deleting real notes.
 
+### 11.6 Vocal melody workflow (2026-12-16)
+
+Priority user case: short dry vocal melody takes (soft singing, humming, headset mic), one phrase at a time, up to 16 bars. Input may be a file loaded into the plugin or audio captured while the DAW plays; DAW count-in and transport timing stay authoritative. Output is one editable melody MIDI clip/track, drag-and-drop first, with file export as a fallback. Keep performed note timing by default; quantization must be a deliberate, undoable edit. Preserve note dynamics by default with a uniform-velocity option. Reuse the existing scale/key controls for optional pitch correction. Keep the fast voice path light enough to avoid the DAW freezes reported with TONIQ.
+
+Current implementation milestone: dedicated Voice (fast) offline path, quiet-take gain recovery, piano-roll move/resize/pitch edit, explicit quantize + undo, dynamics preserve/flatten control, detected-key apply action, and timing-preserving MIDI export. Accuracy claims are blocked on usable ground truth: the vocal WAV in `Tests/PolyCorpus2/audio/` has a MIDI reference symlink whose Desktop target is absent. Restore a local reference MIDI and add several soft headset takes with different ranges and phrase lengths before tuning thresholds further.
+
+Follow-up expression milestone: capture a continuous pitch curve alongside note events; export it as MIDI pitch-bend data; add preserve/reduce/flatten expression choices; and make note-on/off cleanup independently adjustable. The current note-only imported-audio representation cannot preserve a sung vibrato curve, so do not imply that it does.
+
 ### 11.5 Drum references
 
 Drum notes live on MIDI channel 10 in the same NeuralNote exports. `01` has 76

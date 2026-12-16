@@ -42,7 +42,9 @@ SettingsView::SettingsView(MelodifyAudioProcessor& p,
     offlineModelBox.addItem("Basic Pitch", 2);
     offlineModelBox.addItem("Piano", 3);
     offlineModelBox.addItem("Guitar", 4);
-    offlineModelBox.setTooltip("Model used when you drop an audio file into the plugin. Piano and Guitar are high-resolution offline models.");
+    offlineModelBox.addItem("Demucs + Basic Pitch", 5);
+    offlineModelBox.addItem("Voice (fast)", 6);
+    offlineModelBox.setTooltip("Voice (fast) is tuned for short vocal melodies. Basic Pitch and instrument models analyze files offline; Demucs separates stems and takes longer.");
     offlineModelBox.setMouseCursor(juce::MouseCursor::PointingHandCursor);
     offlineModelAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         processor.getAPVTS(), ParameterIDs::offlineModel, offlineModelBox);

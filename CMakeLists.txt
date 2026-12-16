@@ -101,6 +101,7 @@ if (TARGET juce::juce_audio_utils)
         Source/Plugin/ScaleKeyView.cpp
         Source/Plugin/MidiMatrixView.cpp
         Source/Plugin/SettingsView.cpp
+        Source/Plugin/TranscriptionView.cpp
         Source/Plugin/StandaloneMidiSink.cpp
     )
 
@@ -114,6 +115,9 @@ if (TARGET juce::juce_audio_utils)
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0)
+    if (MELODIFY_NEURAL)
+        target_compile_definitions(Melodify PRIVATE MELODIFY_NEURAL=1)
+    endif ()
 endif ()
 
 # --- Bundle the neural runtime and the live model with each plugin format ---

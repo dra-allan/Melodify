@@ -266,6 +266,9 @@ std::vector<NeuralNote> DemucsEngine::transcribe(const float* mono,
         return {};
     }
 
+    lastStemAudio_.clear();
+    lastStemNames_.clear();
+
     // Normalise the overlapped stems.
     for (int64_t s = 0; s < S; ++s)
         for (int64_t c = 0; c < 2; ++c)
@@ -289,13 +292,22 @@ std::vector<NeuralNote> DemucsEngine::transcribe(const float* mono,
             melodic.push_back(s);
     }
 
+    static const char* canonicalNames[] = { "Drums", "Bass", "Other", "Vocals" };
+    lastStemAudio_.reserve(static_cast<size_t>(S));
+    for (int64_t s = 0; s < S; ++s)
+    {
+        std::vector<float> separated(static_cast<size_t>(N), 0.0f);
+        for (int64_t i = 0; i < N; ++i)
+            separated[static_cast<size_t>(i)] = 0.5f * (stems[static_cast<size_t>(s)][static_cast<size_t>(i)]
+                + stems[static_cast<size_t>(s)][static_cast<size_t>(N + i)]);
+        lastStemAudio_.push_back(std::move(separated));
+        lastStemNames_.emplace_back(S == 4 ? canonicalNames[s] : ("Stem " + std::to_string(s + 1)));
+    }
+
     std::vector<float> stemMono(static_cast<size_t>(N), 0.0f);
     for (int64_t s : melodic)
     {
-        for (int64_t i = 0; i < N; ++i)
-            stemMono[static_cast<size_t>(i)] =
-                0.5f * (stems[static_cast<size_t>(s)][static_cast<size_t>(i)]
-                        + stems[static_cast<size_t>(s)][static_cast<size_t>(N + i)]);
+        stemMono = lastStemAudio_[static_cast<size_t>(s)];
 
         std::string perr;
         const auto notes = pitch_->transcribe(stemMono.data(), stemMono.size(), kSepSampleRate, perr);

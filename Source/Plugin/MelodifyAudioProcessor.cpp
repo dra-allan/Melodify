@@ -2,6 +2,9 @@
 #include "MelodifyAudioProcessorEditor.h"
 #include "Takes/TakeMusicalizer.h"
 #include "Neural/NeuralEngine.h"
+#ifdef MELODIFY_NEURAL
+ #include "Neural/DemucsEngine.h"
+#endif
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
@@ -88,6 +91,7 @@ juce::File modelForOfflineMode(int offlineMode, ModelSpec& specOut)
     static const ModelSpec basicPitch { "basic-pitch", "basic_pitch/nmp.onnx", "Basic Pitch" };
     static const ModelSpec piano      { "piano",       "piano/piano-notes-v1.onnx", "Piano" };
     static const ModelSpec guitar     { "guitar",      "guitar/guitar_crnn.onnx", "Guitar" };
+    static const ModelSpec demucs     { "demucs",      "demucs/htdemucs.onnx", "Demucs + Basic Pitch" };
 
     const auto root = findModelsDirectory();
     if (root == juce::File())
@@ -101,8 +105,10 @@ juce::File modelForOfflineMode(int offlineMode, ModelSpec& specOut)
     const ModelSpec* chosen = nullptr;
     switch (offlineMode)
     {
+        case 5: return {};
         case 2: chosen = &piano; break;
         case 3: chosen = &guitar; break;
+        case 4: chosen = &demucs; break;
         case 1: chosen = &basicPitch; break;
         default:
             if (exists(basicPitch)) chosen = &basicPitch;
@@ -125,6 +131,25 @@ juce::File liveBasicPitchModel()
         return {};
     return root.getChildFile("basic_pitch").getChildFile("nmp.onnx");
 }
+
+class AudioImportJob final : public juce::ThreadPoolJob
+{
+public:
+    AudioImportJob(MelodifyAudioProcessor& processorIn, juce::File fileIn)
+        : ThreadPoolJob("Melodify audio transcription"), processor(processorIn), file(std::move(fileIn))
+    {
+    }
+
+    JobStatus runJob() override
+    {
+        processor.transcribeAudioFile(file);
+        return jobHasFinished;
+    }
+
+private:
+    MelodifyAudioProcessor& processor;
+    juce::File file;
+};
 
 } // namespace
 
@@ -178,11 +203,87 @@ MelodifyAudioProcessor::MelodifyAudioProcessor()
 
 MelodifyAudioProcessor::~MelodifyAudioProcessor()
 {
+    offlineTranscriptionPool.removeAllJobs(false, -1);
     stopNeuralEngine();
 #if JUCE_STANDALONE_APPLICATION
     // Sends a final note-off + All Notes Off, stops the drain thread, closes the port.
     midiSink.reset();
 #endif
+}
+
+bool MelodifyAudioProcessor::queueAudioFileTranscription(const juce::File& file)
+{
+    if (!file.existsAsFile())
+    {
+        offlineImportState.store(static_cast<int>(OfflineImportState::failed), std::memory_order_release);
+        return false;
+    }
+
+    int expected = offlineImportState.load(std::memory_order_acquire);
+    do
+    {
+        if (expected == static_cast<int>(OfflineImportState::processing))
+            return false;
+    }
+    while (!offlineImportState.compare_exchange_weak(
+        expected, static_cast<int>(OfflineImportState::processing),
+        std::memory_order_acq_rel, std::memory_order_acquire));
+
+    takeReady.store(false, std::memory_order_release);
+    takeState.store(TakeState::idle, std::memory_order_release);
+    offlineTranscriptionPool.addJob(new AudioImportJob(*this, file), true);
+    return true;
+}
+
+std::vector<MelodifyAudioProcessor::EditableTakeNote> MelodifyAudioProcessor::copyEditableTakeNotes() const
+{
+    std::vector<EditableTakeNote> result;
+    if (!isTakeReady()) return result;
+    const double sr = finishedSampleRate > 0.0 ? finishedSampleRate : 44100.0;
+    const int64_t origin = finishedImportedAudio ? 0 : finishedTakeStartSample;
+    result.reserve(static_cast<size_t>(finishedWriteCount));
+    for (int i = 0; i < finishedWriteCount; ++i)
+    {
+        const auto& n = finishedNotes[static_cast<size_t>(i)];
+        result.push_back({ n.notes[0], n.velocity,
+            static_cast<double>(n.startSample - origin) / sr,
+            std::max(0.01, static_cast<double>(n.endSample - n.startSample) / sr) });
+    }
+    return result;
+}
+
+bool MelodifyAudioProcessor::editTakeNote(int index, const EditableTakeNote& note)
+{
+    if (!isTakeReady() || index < 0 || index >= finishedWriteCount) return false;
+    const double sr = finishedSampleRate > 0.0 ? finishedSampleRate : 44100.0;
+    const int64_t origin = finishedImportedAudio ? 0 : finishedTakeStartSample;
+    auto& n = finishedNotes[static_cast<size_t>(index)];
+    const auto start = origin + juce::jmax<int64_t>(0, static_cast<int64_t>(std::llround(note.startSeconds * sr)));
+    n.notes[0] = juce::jlimit(0, 127, note.pitch);
+    n.velocity = juce::jlimit(1, 127, note.velocity);
+    n.startSample = start;
+    n.endSample = start + juce::jmax<int64_t>(1, static_cast<int64_t>(std::llround(note.durationSeconds * sr)));
+    if (finishedPpqValid)
+    {
+        n.startPpq = finishedTakeStartPpq + note.startSeconds * finishedBpm / 60.0;
+        n.endPpq = n.startPpq + note.durationSeconds * finishedBpm / 60.0;
+    }
+    n.noteCount = 1;
+    return true;
+}
+
+bool MelodifyAudioProcessor::exportTakeMidi(const juce::File& destination) const
+{
+    const auto midi = writeTakeMidiFile();
+    if (!midi.existsAsFile() || !destination.getParentDirectory().createDirectory()) return false;
+    if (destination.existsAsFile() && !destination.deleteFile()) return false;
+    return midi.copyFileTo(destination);
+}
+
+juce::Array<juce::File> MelodifyAudioProcessor::getSeparatedStemFiles() const
+{
+    const std::lock_guard<std::mutex> lock(separatedStemMutex);
+    return separatedStemFiles;
 }
 
 void MelodifyAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -1685,6 +1786,7 @@ void MelodifyAudioProcessor::endTake(int64_t blockEndSample, double blockEndPpq)
 
 void MelodifyAudioProcessor::publishFinishedTake()
 {
+    finishedImportedAudio = false;
     finishedWriteCount = captureWriteCount;
     for (int i = 0; i < finishedWriteCount; ++i)
         finishedNotes[static_cast<size_t>(i)] = capturedNotes[static_cast<size_t>(i)];
@@ -1692,6 +1794,8 @@ void MelodifyAudioProcessor::publishFinishedTake()
     finishedBpm = takeBpm;
     finishedSampleRate = takeSampleRate;
     finishedBarStartPpq = takeBarStartPpq;
+    finishedTakeStartPpq = takeStartPpq;
+    finishedTakeStartSample = takeStartSample;
     finishedBeatsPerBar = takeBeatsPerBar;
     finishedTimeSigNumerator = takeTimeSigNumerator;
     finishedTimeSigDenominator = takeTimeSigDenominator;
@@ -1879,13 +1983,12 @@ juce::File MelodifyAudioProcessor::writeTakeMidiFile() const
     const double bpm = finishedBpm > 0.0 ? finishedBpm : 120.0;
     const bool usePpq = finishedPpqValid;
     const double sampleRate = finishedSampleRate > 0.0 ? finishedSampleRate : 44100.0;
-    const auto& firstNote = finishedNotes[0];
-    const int64_t originSample = firstNote.startSample;
+    const int64_t originSample = finishedImportedAudio ? 0 : finishedTakeStartSample;
 
     auto beatsFor = [&](double ppq, int64_t sample) -> double
     {
         if (usePpq)
-            return ppq;
+            return ppq - finishedBarStartPpq;
 
         const double seconds = static_cast<double>(sample - originSample) / sampleRate;
         return seconds * bpm / 60.0;
@@ -1915,6 +2018,9 @@ juce::File MelodifyAudioProcessor::writeTakeMidiFile() const
     options.barStartBeats = usePpq ? finishedBarStartPpq : 0.0;
     options.beatsPerBar = finishedBeatsPerBar;
     options.ticksPerQuarter = ticksPerQuarter;
+    // Keep the performed timing intact. Quantization belongs in the editor,
+    // where it is explicit and reversible.
+    options.enabled = false;
     musicalizeTake(notes, options);
 
     juce::MidiMessageSequence sequence;
@@ -2119,13 +2225,25 @@ bool MelodifyAudioProcessor::isTriggerVelSensitive(int slotIndex) const noexcept
 bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
 {
     if (!file.existsAsFile())
+    {
+        offlineImportState.store(static_cast<int>(OfflineImportState::failed), std::memory_order_release);
         return false;
+    }
+
+    offlineImportState.store(static_cast<int>(OfflineImportState::processing), std::memory_order_release);
+    uiDetectedKeyValid.store(false, std::memory_order_release);
+    { const std::lock_guard<std::mutex> lock(separatedStemMutex); separatedStemFiles.clear(); }
+    takeReady.store(false, std::memory_order_release);
+    takeState.store(TakeState::idle, std::memory_order_release);
 
     juce::AudioFormatManager formatManager;
     formatManager.registerBasicFormats();
     std::unique_ptr<juce::AudioFormatReader> reader(formatManager.createReaderFor(file));
     if (reader == nullptr || reader->lengthInSamples <= 0)
+    {
+        offlineImportState.store(static_cast<int>(OfflineImportState::failed), std::memory_order_release);
         return false;
+    }
 
     const double sr = reader->sampleRate > 0.0 ? reader->sampleRate : 44100.0;
     const int totalSamples = static_cast<int>(
@@ -2134,7 +2252,10 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
 
     juce::AudioBuffer<float> audio(numCh, totalSamples);
     if (!reader->read(&audio, 0, totalSamples, 0, true, true))
+    {
+        offlineImportState.store(static_cast<int>(OfflineImportState::failed), std::memory_order_release);
         return false;
+    }
 
     std::vector<float> mono(static_cast<size_t>(totalSamples), 0.0f);
     for (int i = 0; i < totalSamples; ++i)
@@ -2208,6 +2329,7 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
     // pass. This is where the piano / guitar models are used - they are far too
     // heavy for the realtime stream.
     bool usedNeural = false;
+    bool demucsRequestedButUnavailable = false;
     {
         const int offlineMode = apvts.getRawParameterValue(ParameterIDs::offlineModel) != nullptr
             ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::offlineModel)->load())
@@ -2215,12 +2337,16 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
 
         ModelSpec spec {};
         const auto modelFile = modelForOfflineMode(offlineMode, spec);
+        demucsRequestedButUnavailable = offlineMode == 4 && modelFile == juce::File();
         if (modelFile != juce::File())
         {
             auto engine = createNeuralEngine(spec.engine);
             std::string loadErr;
-            if (engine != nullptr
-                && engine->load(modelFile.getFullPathName().toStdString(), loadErr))
+            if (offlineMode == 4 && engine == nullptr)
+                demucsRequestedButUnavailable = true;
+            if (engine != nullptr && juce::String(spec.engine) == "demucs")
+                engine->setAuxModel(findModelsDirectory().getChildFile("basic_pitch/nmp.onnx").getFullPathName().toStdString());
+            if (engine != nullptr && engine->load(modelFile.getFullPathName().toStdString(), loadErr))
             {
                 NeuralConfig cfg;
                 cfg.onsetThreshold = juce::String(spec.engine) == "guitar" ? 0.65f : 0.50f;
@@ -2232,6 +2358,37 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
 
                 std::string err;
                 auto notes = engine->transcribe(mono.data(), mono.size(), sr, err);
+#ifdef MELODIFY_NEURAL
+                if (auto* demucs = dynamic_cast<DemucsEngine*>(engine.get()))
+                {
+                    const auto& stemAudio = demucs->getLastStemAudio();
+                    const auto& stemNames = demucs->getLastStemNames();
+                    auto stemDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+                                       .getChildFile("Melodify Stems");
+                    stemDir.createDirectory();
+                    juce::Array<juce::File> created;
+                    for (size_t si = 0; si < stemAudio.size() && si < stemNames.size(); ++si)
+                    {
+                        juce::String safeName(stemNames[si]);
+                        safeName = safeName.replaceCharacters("/\\:*?\"<>|", "_________");
+                        auto stemFile = stemDir.getChildFile(file.getFileNameWithoutExtension()
+                            + " - " + safeName + ".wav");
+                        std::unique_ptr<juce::OutputStream> stream(stemFile.createOutputStream());
+                        if (stream == nullptr) continue;
+                        juce::WavAudioFormat wav;
+                        auto writer = wav.createWriterFor(stream,
+                            juce::AudioFormatWriterOptions().withSampleRate(44100.0)
+                                .withChannelLayout(juce::AudioChannelSet::mono()).withBitsPerSample(16));
+                        if (writer == nullptr) continue;
+                        juce::AudioBuffer<float> stemBuffer(1, static_cast<int>(stemAudio[si].size()));
+                        stemBuffer.copyFrom(0, 0, stemAudio[si].data(), stemBuffer.getNumSamples());
+                        if (writer->writeFromAudioSampleBuffer(stemBuffer, 0, stemBuffer.getNumSamples()))
+                            created.add(stemFile);
+                    }
+                    const std::lock_guard<std::mutex> lock(separatedStemMutex);
+                    separatedStemFiles = created;
+                }
+#endif
 
                 std::sort(notes.begin(), notes.end(),
                           [](const NeuralNote& a, const NeuralNote& b)
@@ -2258,7 +2415,7 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
                     cn.startSample = juce::jlimit<int64_t>(0, totalSamples, n.startSample);
                     cn.endSample = juce::jlimit<int64_t>(cn.startSample, totalSamples, n.endSample);
                     cn.open = false;
-                    fileKeyDetector.addMidiNote(out, 1.0f);
+                    fileKeyDetector.addMidiNote(n.note + uiTranspose.load(), 1.0f);
                 }
 
                 usedNeural = tempCount > 0;
@@ -2271,7 +2428,15 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
                 std::fprintf(stderr, "melodify: cannot load %s model: %s\n",
                              spec.engine, loadErr.c_str());
             }
+            else if (offlineMode == 4)
+                demucsRequestedButUnavailable = true;
         }
+    }
+
+    if (demucsRequestedButUnavailable)
+    {
+        offlineImportState.store(static_cast<int>(OfflineImportState::modelUnavailable), std::memory_order_release);
+        return false;
     }
 
     if (!usedNeural)
@@ -2346,6 +2511,24 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
         const float cleanupNorm = juce::jlimit(-1.0f, 1.0f, (ghostCleanupPct - 50.0f) / 50.0f);
         EngineConfiguration cfg = engineConfig;
         cfg.sampleRate = sr;
+        const bool fastVoiceMode = apvts.getRawParameterValue(ParameterIDs::offlineModel) != nullptr
+            && static_cast<int>(apvts.getRawParameterValue(ParameterIDs::offlineModel)->load()) == 5;
+        if (fastVoiceMode)
+        {
+            cfg.minFrequencyHz = 65.0f;
+            cfg.maxFrequencyHz = 1400.0f;
+            cfg.confidenceThreshold = 0.36f;
+            cfg.yinThreshold = 0.22f;
+            cfg.noteOnThresholdMs = 12.0f;
+            cfg.noteOffThresholdMs = 58.0f;
+            cfg.minNoteDurationMs = 28.0f;
+            cfg.pitchSmoothingMs = 18.0f;
+            float peak = 0.0f;
+            for (const float sample : mono) peak = std::max(peak, std::abs(sample));
+            const float gain = peak > 1.0e-6f ? std::min(16.0f, 0.25f / peak) : 1.0f;
+            if (gain > 1.0f)
+                for (auto& sample : mono) sample *= gain;
+        }
         cfg.noteOnThresholdMs = juce::jlimit(5.0f, 120.0f, cfg.noteOnThresholdMs * (1.0f + 0.55f * cleanupNorm));
         cfg.minNoteDurationMs = juce::jlimit(10.0f, 220.0f, cfg.minNoteDurationMs * (1.0f + 0.65f * cleanupNorm));
         cfg.confidenceThreshold = juce::jlimit(0.05f, 0.95f, cfg.confidenceThreshold + 0.12f * cleanupNorm);
@@ -2422,7 +2605,9 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
     } // !usedNeural
 
     // Dynamic Ghost Note Cleanup post-filter on transcribed notes
-    if (tempCount > 0 && ghostCleanupPct > 5.0f)
+    const int selectedOfflineMode = apvts.getRawParameterValue(ParameterIDs::offlineModel) != nullptr
+        ? static_cast<int>(apvts.getRawParameterValue(ParameterIDs::offlineModel)->load()) : 0;
+    if (tempCount > 0 && ghostCleanupPct > 5.0f && selectedOfflineMode != 5)
     {
         const double minCleanSec = (0.015 + 0.095 * static_cast<double>(ghostCleanupPct) / 100.0);
         const int64_t minCleanSamples = static_cast<int64_t>(minCleanSec * sr);
@@ -2448,7 +2633,10 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
     }
 
     if (tempCount <= 0)
+    {
+        offlineImportState.store(static_cast<int>(OfflineImportState::noNotes), std::memory_order_release);
         return false;
+    }
 
     finishedWriteCount = tempCount;
     for (int i = 0; i < tempCount; ++i)
@@ -2457,11 +2645,15 @@ bool MelodifyAudioProcessor::transcribeAudioFile(const juce::File& file)
     finishedSampleRate = sr;
     finishedBpm = 120.0;
     finishedPpqValid = false;
+    finishedTakeStartSample = 0;
+    finishedTakeStartPpq = 0.0;
+    finishedImportedAudio = true;
     takeNoteCount.store(tempCount);
     takeDurationSeconds.store(static_cast<double>(totalSamples) / sr);
     takeSerial.fetch_add(1);
     takeReady.store(true);
     takeState.store(TakeState::ready);
+    offlineImportState.store(static_cast<int>(OfflineImportState::complete), std::memory_order_release);
     return true;
 }
 

@@ -72,7 +72,7 @@ ditto "${VST3}" "${PAYLOAD}/Library/Audio/Plug-Ins/VST3/Melodify.vst3"
 MODELS_SRC="${ROOT}/Models"
 if [[ "${INCLUDE_MODELS}" -eq 1 ]]; then
     MODELS_DST="${PAYLOAD}/Library/Application Support/Melodify/Models"
-    mkdir -p "${MODELS_DST}/basic_pitch" "${MODELS_DST}/piano" "${MODELS_DST}/guitar"
+    mkdir -p "${MODELS_DST}/basic_pitch" "${MODELS_DST}/piano" "${MODELS_DST}/guitar" "${MODELS_DST}/demucs"
 
     # Basic Pitch is tiny and also ships inside every plugin bundle. Copying it
     # here too keeps the offline path working from the CLI and the app.
@@ -89,6 +89,11 @@ if [[ "${INCLUDE_MODELS}" -eq 1 ]]; then
             cp -f "${MODELS_SRC}/guitar/guitar_crnn.onnx.data" "${MODELS_DST}/guitar/"
     else
         echo "  ! guitar model missing, skipping" >&2
+    fi
+    if [[ -f "${MODELS_SRC}/demucs/htdemucs.onnx" ]]; then
+        cp -f "${MODELS_SRC}/demucs/htdemucs.onnx" "${MODELS_DST}/demucs/"
+    else
+        echo "  ! Demucs model missing; stem separation will be unavailable" >&2
     fi
     chmod -R a+rX "${MODELS_DST}"
     # Strip AppleDouble sidecars that would otherwise ship as stray files.

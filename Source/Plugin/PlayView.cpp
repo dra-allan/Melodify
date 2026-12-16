@@ -250,8 +250,14 @@ bool PlayView::isInterestedInFileDrag(const juce::StringArray& files)
 void PlayView::filesDropped(const juce::StringArray& files, int, int)
 {
     fileDragOver = false;
-    if (files.size() > 0)
-        processor.transcribeAudioFile(juce::File(files[0]));
+    for (const auto& path : files)
+    {
+        if (isInterestedInFileDrag({ path }))
+        {
+            processor.queueAudioFileTranscription(juce::File(path));
+            break;
+        }
+    }
     repaint();
 }
 
@@ -262,13 +268,14 @@ void PlayView::openAudioFileChooser()
         juce::File::getSpecialLocation(juce::File::userDesktopDirectory),
         "*.wav;*.aif;*.aiff;*.mp3;*.flac");
 
+    juce::Component::SafePointer<PlayView> safeThis(this);
     fileChooser->launchAsync(juce::FileBrowserComponent::openMode
                                | juce::FileBrowserComponent::canSelectFiles,
-                           [this](const juce::FileChooser& fc)
+                           [safeThis](const juce::FileChooser& fc)
                            {
                                const auto f = fc.getResult();
-                               if (f.existsAsFile())
-                                   processor.transcribeAudioFile(f);
+                               if (safeThis != nullptr && f.existsAsFile())
+                                   safeThis->processor.queueAudioFileTranscription(f);
                            });
 }
 
@@ -411,11 +418,37 @@ void PlayView::paint(juce::Graphics& g)
     const int statusY = inputLayout.statusY;
     Ui::drawLed(g, static_cast<float>(left.getX() + 4), static_cast<float>(statusY + 7),
                 live.rms > 0.0025f, pal, 3.5f);
-    Ui::drawText(g, fileDragOver ? "DROP AUDIO FILE" : (live.rms > 0.0025f ? "SIGNAL" : "SILENCE"),
+    const auto importState = processor.getOfflineImportState();
+    juce::String status = fileDragOver ? "DROP AUDIO FILE"
+        : (live.rms > 0.0025f ? "SIGNAL" : "SILENCE");
+    juce::Colour statusColour = fileDragOver ? pal.oledAccent
+        : (live.rms > 0.0025f ? pal.green : pal.outline);
+    if (importState == MelodifyAudioProcessor::OfflineImportState::processing)
+    {
+        status = "ANALYZING AUDIO...";
+        statusColour = pal.accentBright;
+    }
+    else if (importState == MelodifyAudioProcessor::OfflineImportState::complete)
+    {
+        status = "MIDI READY - DRAG TAKE";
+        statusColour = pal.green;
+    }
+    else if (importState == MelodifyAudioProcessor::OfflineImportState::noNotes)
+    {
+        status = "NO NOTES FOUND - TRY ANOTHER MODE";
+        statusColour = pal.accentBright;
+    }
+    else if (importState == MelodifyAudioProcessor::OfflineImportState::failed)
+    {
+        status = "AUDIO COULD NOT BE READ";
+        statusColour = pal.accentBright;
+    }
+
+    Ui::drawText(g, status,
                  {left.getX() + 16, statusY, left.getWidth() - 16, 14},
                  juce::Justification::centredLeft,
                  Ui::tracked(Ui::monoFont(8.5f), 0.12f),
-                 fileDragOver ? pal.oledAccent : (live.rms > 0.0025f ? pal.green : pal.outline));
+                 statusColour);
 
     // -------------------------------------------------------- output panel --
     Ui::drawPanel(g, rightPanel, pal.panel, pal.hairline);

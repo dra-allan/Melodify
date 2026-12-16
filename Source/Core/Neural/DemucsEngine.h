@@ -37,6 +37,8 @@ public:
                                        std::string& error) override;
 
     int detectedStemCount() const noexcept { return stemCount_; }
+    const std::vector<std::vector<float>>& getLastStemAudio() const noexcept { return lastStemAudio_; }
+    const std::vector<std::string>& getLastStemNames() const noexcept { return lastStemNames_; }
 
 private:
     std::unique_ptr<Ort::Env> env_;
@@ -50,6 +52,8 @@ private:
 
     bool loaded_ = false;
     int stemCount_ = 0;
+    std::vector<std::vector<float>> lastStemAudio_;
+    std::vector<std::string> lastStemNames_;
 };
 
 } // namespace Melodify

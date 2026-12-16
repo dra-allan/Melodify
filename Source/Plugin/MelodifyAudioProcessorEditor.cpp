@@ -5,6 +5,7 @@
 #include "ScaleKeyView.h"
 #include "SettingsView.h"
 #include "TriggersView.h"
+#include "TranscriptionView.h"
 
 #include <array>
 #include <cmath>
@@ -175,7 +176,7 @@ private:
 class MelodifyAudioProcessorEditor::ShellRoot final : public juce::Component
 {
 public:
-    enum class Tab { Play = 0, Triggers, ScaleKey, MidiMatrix, Settings };
+    enum class Tab { Play = 0, Transcription, Triggers, ScaleKey, MidiMatrix, Settings };
 
     ShellRoot(MelodifyAudioProcessor& p,
               MelodifyLookAndFeel& lnf,
@@ -234,6 +235,7 @@ public:
             addAndMakeVisible(btn);
         };
         setupTab(playTabBtn, Tab::Play);
+        setupTab(transcriptionTabBtn, Tab::Transcription);
         setupTab(triggersTabBtn, Tab::Triggers);
         setupTab(scaleTabBtn, Tab::ScaleKey);
         setupTab(midiTabBtn, Tab::MidiMatrix);
@@ -295,6 +297,9 @@ public:
         // Views
         playView = std::make_unique<PlayView>(processor, lookAndFeel);
         addChildComponent(*playView);
+
+        transcriptionView = std::make_unique<TranscriptionView>(processor, lookAndFeel);
+        addChildComponent(*transcriptionView);
 
         triggersView = std::make_unique<TriggersView>(processor, lookAndFeel);
         addChildComponent(*triggersView);
@@ -380,12 +385,14 @@ public:
     {
         activeTab = tab;
         playTabBtn.setToggleState(tab == Tab::Play, juce::dontSendNotification);
+        transcriptionTabBtn.setToggleState(tab == Tab::Transcription, juce::dontSendNotification);
         triggersTabBtn.setToggleState(tab == Tab::Triggers, juce::dontSendNotification);
         scaleTabBtn.setToggleState(tab == Tab::ScaleKey, juce::dontSendNotification);
         midiTabBtn.setToggleState(tab == Tab::MidiMatrix, juce::dontSendNotification);
         settingsTabBtn.setToggleState(tab == Tab::Settings, juce::dontSendNotification);
 
         playView->setVisible(tab == Tab::Play);
+        transcriptionView->setVisible(tab == Tab::Transcription);
         triggersView->setVisible(tab == Tab::Triggers);
         scaleView->setVisible(tab == Tab::ScaleKey);
         midiMatrixView->setVisible(tab == Tab::MidiMatrix);
@@ -429,7 +436,7 @@ public:
         takeDragChip->setBounds(chipX, header.getCentreY() - 13, chipW, 26);
         autoCaptureBtn.setBounds(header.getX() + 404, header.getCentreY() - 13, 66, 26);
 
-        // 5-tab bar
+        // 6-tab bar
         int tx = tabs.getX() + 18;
         const int ty = tabs.getCentreY() - 12;
         const int th = 24;
@@ -439,6 +446,7 @@ public:
             tx += w + 6;
         };
         placeTab(playTabBtn, 62);
+        placeTab(transcriptionTabBtn, 102);
         placeTab(triggersTabBtn, 84);
         placeTab(scaleTabBtn, 96);
         placeTab(midiTabBtn, 98);
@@ -453,6 +461,7 @@ public:
 
         // Deck views
         playView->setBounds(deckBounds);
+        transcriptionView->setBounds(deckBounds);
         triggersView->setBounds(deckBounds);
         scaleView->setBounds(deckBounds);
         midiMatrixView->setBounds(deckBounds);
@@ -661,6 +670,7 @@ private:
     std::array<juce::ValueTree, 2> abSlots;
 
     juce::TextButton playTabBtn     { "Play" };
+    juce::TextButton transcriptionTabBtn { "Transcribe" };
     juce::TextButton triggersTabBtn { "Triggers" };
     juce::TextButton scaleTabBtn    { "Scale & Key" };
     juce::TextButton midiTabBtn     { "MIDI Matrix" };
@@ -675,6 +685,7 @@ private:
     juce::ComboBox footerZoomBox;
 
     std::unique_ptr<PlayView> playView;
+    std::unique_ptr<TranscriptionView> transcriptionView;
     std::unique_ptr<TriggersView> triggersView;
     std::unique_ptr<ScaleKeyView> scaleView;
     std::unique_ptr<MidiMatrixView> midiMatrixView;
@@ -707,7 +718,8 @@ MelodifyAudioProcessorEditor::MelodifyAudioProcessorEditor(MelodifyAudioProcesso
     shellRoot->syncSkin(lookAndFeel.getSkin());
     shellRoot->syncZoom(uiScale);
 
-    setResizable(false, false);
+    setResizable(true, true);
+    setResizeLimits(820, 540, 1600, 1100);
     setSize(juce::roundToInt(static_cast<float>(kLogicalWidth) * uiScale),
             juce::roundToInt(static_cast<float>(kLogicalHeight) * uiScale));
 
